@@ -54,10 +54,10 @@ export default function CsvImporter({ rules, onImport, onClose }) {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-500">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">
             Importazione HYPE
           </p>
-          <h2 className="mt-2 text-2xl font-black text-slate-950 dark:text-white">
+          <h2 className="mt-2 text-2xl font-bold text-slate-950 dark:text-white">
             Importa i movimenti
           </h2>
           <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
@@ -89,7 +89,7 @@ export default function CsvImporter({ rules, onImport, onClose }) {
           setDragging(false);
           readFile(event.dataTransfer.files?.[0]);
         }}
-        className={`flex min-h-52 w-full flex-col items-center justify-center rounded-[1.75rem] border-2 border-dashed p-6 text-center transition ${
+        className={`flex min-h-52 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition ${
           dragging
             ? "border-emerald-400 bg-emerald-400/10"
             : "border-slate-300 bg-slate-50/70 hover:border-blue-400 hover:bg-blue-50/60 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-emerald-400 dark:hover:bg-emerald-400/5"
@@ -123,7 +123,7 @@ export default function CsvImporter({ rules, onImport, onClose }) {
 
       {result && (
         <>
-          <div className="rounded-[1.5rem] border border-slate-200 bg-white/80 p-5 dark:border-white/10 dark:bg-slate-800/55">
+          <div className="rounded-[1.5rem] border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-800/55">
             <div className="flex items-center gap-3">
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300">
                 <FileSpreadsheet size={21} />

@@ -56,10 +56,10 @@ export default function RecurringExpenses({
           rows: model.rows,
         })
       }
-      className="w-full rounded-[1.75rem] border border-white/70 bg-white/80 p-5 text-left shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-6"
+      className="w-full rounded-2xl border border-black/[0.06] bg-white p-5 text-left shadow-sm dark:border-white/10 dark:bg-[var(--surface)] sm:p-6"
     >
       <Repeat2 />
-      <h3 className="mt-4 text-lg font-black">Spese ricorrenti stimate</h3>
+      <h3 className="mt-4 text-lg font-bold">Spese ricorrenti stimate</h3>
       <p className="text-sm text-slate-400">
         Raggruppate per sottocategoria, non per esercente
       </p>

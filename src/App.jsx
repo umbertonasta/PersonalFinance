@@ -351,7 +351,7 @@ function Modal({ open, onClose, children, wide = false }) {
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 30, opacity: 0 }}
-            className={`max-h-[92vh] w-full overflow-auto rounded-t-[2rem] border border-slate-200 bg-white p-6 text-slate-950 shadow-2xl outline-none dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:rounded-[2rem] ${wide ? "max-w-3xl" : "max-w-xl"}`}
+            className={`max-h-[92vh] w-full overflow-auto rounded-t-2xl border border-slate-200 bg-white p-6 text-slate-950 shadow-2xl outline-none dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:rounded-2xl ${wide ? "max-w-3xl" : "max-w-xl"}`}
             onMouseDown={(e) => e.stopPropagation()}
           >
             {children}
@@ -1043,66 +1043,27 @@ function App() {
       </div>
     );
   return (
-    <div className="h-[100dvh] w-full max-w-full overflow-hidden bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12)_0,_transparent_28%),radial-gradient(circle_at_top_right,_rgba(16,185,129,0.10)_0,_transparent_24%),linear-gradient(to_bottom,_#f8fafc,_#eef2f7)] text-slate-950 transition-colors duration-300 dark:bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.16)_0,_transparent_28%),radial-gradient(circle_at_top_right,_rgba(52,211,153,0.11)_0,_transparent_25%),linear-gradient(to_bottom,_#070b14,_#0b1220)] dark:text-slate-100">
-      <div className="mx-auto h-full w-full min-w-0 max-w-7xl overflow-x-hidden overflow-y-auto px-3 pb-28 pt-4 [overscroll-behavior-y:contain] sm:px-6 sm:pb-6 sm:pt-5">
-        <header className="mb-5 flex min-w-0 flex-col items-stretch gap-3 sm:mb-7 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between rounded-[1.75rem] border border-white/70 bg-white/70 p-4 shadow-lg shadow-slate-900/5 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/65 dark:shadow-black/20">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg shadow-blue-600/20 dark:from-emerald-400 dark:to-cyan-500 dark:text-slate-950 dark:shadow-emerald-500/20">
-              <Landmark />
+    <div className="app-shell h-[100dvh] w-full max-w-full overflow-hidden bg-[var(--page)] text-slate-950 transition-colors duration-300  dark:text-slate-100">
+      <div className="mx-auto h-full w-full min-w-0 max-w-[1520px] overflow-x-hidden overflow-y-auto px-3 pb-28 [overscroll-behavior-y:contain] sm:px-6 sm:pb-8">
+        <header className="app-header sticky top-0 z-40 -mx-3 mb-4 flex h-14 items-center gap-3 border-b border-black/[0.06] bg-[var(--page)]/90 px-3 backdrop-blur-md dark:border-white/[0.07] sm:-mx-6 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="brand-logo grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-white dark:bg-emerald-300 dark:text-slate-950">
+              <Landmark size={17} />
             </div>
-            <div className="min-w-0">
-              <h1 className="truncate text-xl font-black sm:text-2xl tracking-tight text-slate-950 dark:text-white">
-                Il mio patrimonio
-              </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Chiarezza oggi, libertà domani.
-              </p>
-            </div>
+            <h1 className="hidden truncate text-sm font-semibold tracking-tight text-slate-950 dark:text-white lg:block">
+              Il mio patrimonio
+            </h1>
           </div>
-          <div className="hidden gap-2 sm:flex">
-            <Button
-              variant="outline"
-              className="rounded-2xl bg-white/70"
-              onClick={() => refreshCloudData(true)}
-              disabled={refreshing}
-            >
-              <RefreshCw
-                className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
-              />
-              Aggiorna
-            </Button>
-            <Button
-              variant="outline"
-              className="rounded-2xl bg-white/70"
-              onClick={() => setBankModal(true)}
-            >
-              <Link2 className="mr-2 h-4 w-4" />
-              Conti
-            </Button>
-            <Button
-              variant="outline"
-              className="rounded-2xl bg-white/70"
-              onClick={() => setCsvModal(true)}
-            >
-              <Upload className="mr-2 h-4 w-4" />
-              Importa CSV
-            </Button>
-            <Button
-              className="rounded-2xl bg-slate-950"
-              onClick={openNewMovement}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Movimento
-            </Button>
-          </div>
-        </header>
-        <div className="mb-5 flex min-w-0 flex-col items-stretch gap-3 sm:mb-6 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div className="hidden flex-wrap rounded-2xl bg-white/70 p-1 shadow-sm sm:flex">
+
+          <nav
+            className="ml-2 hidden items-center gap-0.5 sm:flex"
+            aria-label="Sezioni"
+          >
             {[
               ["dashboard", "Panoramica", Wallet],
               [
                 "inbox",
-                `Da classificare${pending.length ? ` (${pending.length})` : ""}`,
+                `Da classificare${pending.length ? ` · ${pending.length}` : ""}`,
                 Inbox,
               ],
               ["movements", "Movimenti", BarChart3],
@@ -1111,31 +1072,78 @@ function App() {
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold ${tab === id ? "bg-slate-950 text-white shadow" : "text-slate-500"}`}
+                aria-current={tab === id ? "page" : undefined}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[0.82rem] font-medium transition ${
+                  tab === id
+                    ? "bg-slate-950/[0.06] text-slate-950 dark:bg-white/10 dark:text-white"
+                    : "text-slate-500 hover:bg-slate-950/[0.04] hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
+                }`}
               >
-                <Icon size={16} />
+                <Icon size={15} />
                 {label}
               </button>
             ))}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2">
+            <div className="flex items-center rounded-lg border border-black/[0.08] bg-white/60 dark:border-white/10 dark:bg-white/5">
+              <button
+                className="p-1.5 text-slate-500 hover:text-slate-950 dark:hover:text-white"
+                onClick={() => setMonth(shiftMonth(month, -1))}
+                aria-label="Mese precedente"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <b className="min-w-28 px-1 text-center text-[0.82rem] font-semibold capitalize">
+                {labelMonth(month)}
+              </b>
+              <button
+                className="p-1.5 text-slate-500 hover:text-slate-950 dark:hover:text-white"
+                onClick={() => setMonth(shiftMonth(month, 1))}
+                aria-label="Mese successivo"
+              >
+                <ChevronRight size={16} />
+              </button>
+            </div>
+            <div className="hidden items-center gap-1 sm:flex">
+              <button
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-950/[0.05] hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                onClick={() => refreshCloudData(true)}
+                disabled={refreshing}
+                title="Aggiorna dati"
+                aria-label="Aggiorna dati"
+              >
+                <RefreshCw
+                  size={15}
+                  className={refreshing ? "animate-spin" : ""}
+                />
+              </button>
+              <button
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-950/[0.05] hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                onClick={() => setBankModal(true)}
+                title="Conti"
+                aria-label="Conti"
+              >
+                <Link2 size={15} />
+              </button>
+              <button
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-950/[0.05] hover:text-slate-950 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                onClick={() => setCsvModal(true)}
+                title="Importa CSV"
+                aria-label="Importa CSV"
+              >
+                <Upload size={15} />
+              </button>
+              <button
+                className="cta-button ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-[0.82rem] font-semibold text-white hover:bg-indigo-500 dark:bg-emerald-300 dark:text-slate-950 dark:hover:bg-emerald-200"
+                onClick={openNewMovement}
+              >
+                <Plus size={15} />
+                Movimento
+              </button>
+            </div>
           </div>
-          <div className="flex w-full min-w-0 items-center justify-between rounded-2xl bg-white/70 p-1 shadow-sm sm:w-auto">
-            <button
-              className="p-2"
-              onClick={() => setMonth(shiftMonth(month, -1))}
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <b className="min-w-0 flex-1 px-2 text-center capitalize sm:min-w-40">
-              {labelMonth(month)}
-            </b>
-            <button
-              className="p-2"
-              onClick={() => setMonth(shiftMonth(month, 1))}
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        </div>
+        </header>
 
         {tab === "dashboard" && (
           <Suspense fallback={<LazyFallback />}>
@@ -1192,7 +1200,7 @@ function App() {
                         <button
                           type="button"
                           onClick={() => setSelectedPendingIds([])}
-                          className="rounded-xl px-3 py-2 text-xs font-black text-slate-500 hover:bg-white dark:hover:bg-slate-700"
+                          className="rounded-xl px-3 py-2 text-xs font-bold text-slate-500 hover:bg-white dark:hover:bg-slate-700"
                         >
                           Deseleziona
                         </button>
@@ -1274,7 +1282,7 @@ function App() {
                   <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-emerald-600">
                     <Check size={30} />
                   </div>
-                  <h3 className="text-xl font-black">Tutto in ordine</h3>
+                  <h3 className="text-xl font-bold">Tutto in ordine</h3>
                   <p className="text-slate-400">
                     Non ci sono transazioni in attesa.
                   </p>
@@ -1419,7 +1427,7 @@ function App() {
                           <button
                             type="button"
                             onClick={() => toggleRule(r)}
-                            className="rounded-lg bg-white px-2.5 text-xs font-black text-slate-500 hover:text-emerald-600 dark:bg-slate-950 dark:text-slate-300"
+                            className="rounded-lg bg-white px-2.5 text-xs font-bold text-slate-500 hover:text-emerald-600 dark:bg-slate-950 dark:text-slate-300"
                           >
                             {r.active ? "OFF" : "ON"}
                           </button>
@@ -1439,7 +1447,7 @@ function App() {
                     <button
                       type="button"
                       onClick={() => setShowAllRules((current) => !current)}
-                      className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-600 transition hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-cyan-400/50 dark:hover:text-cyan-300"
+                      className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:border-blue-300 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-cyan-400/50 dark:hover:text-cyan-300"
                       aria-expanded={showAllRules}
                     >
                       {showAllRules ? (
@@ -1505,7 +1513,7 @@ function App() {
       </div>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200/80 bg-white/95 px-2 pt-2 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-slate-700 dark:bg-slate-950/95 sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200/80 bg-white/95 px-2 pt-2 shadow-[0_-8px_30px_rgba(15,23,42,0.12)] dark:border-slate-700 dark:bg-slate-950/95 sm:hidden"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
         aria-label="Navigazione mobile"
       >
@@ -1531,7 +1539,7 @@ function App() {
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-slate-950 text-white shadow-lg dark:bg-emerald-400 dark:text-slate-950">
               <Plus size={25} />
             </span>
-            <span className="text-[10px] font-black text-slate-600 dark:text-slate-300">
+            <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
               Aggiungi
             </span>
           </button>
@@ -1764,15 +1772,15 @@ function App() {
           onMouseDown={() => setEditingRule(null)}
         >
           <section
-            className="w-full max-w-lg rounded-t-[2rem] bg-white p-5 shadow-2xl dark:bg-slate-900 sm:rounded-[2rem] sm:p-6"
+            className="w-full max-w-lg rounded-t-2xl bg-white p-5 shadow-2xl dark:bg-slate-900 sm:rounded-2xl sm:p-6"
             onMouseDown={(event) => event.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-black uppercase tracking-[.15em] text-blue-600 dark:text-cyan-400">
+                <p className="text-xs font-bold uppercase tracking-[.15em] text-blue-600 dark:text-cyan-400">
                   Regola personale
                 </p>
-                <h2 className="mt-2 text-2xl font-black">
+                <h2 className="mt-2 text-2xl font-bold">
                   Modifica classificazione automatica
                 </h2>
               </div>
@@ -1985,7 +1993,7 @@ function App() {
             >
               <Trash2 />
             </div>
-            <h2 className="text-2xl font-black">{confirmDialog.title}</h2>
+            <h2 className="text-2xl font-bold">{confirmDialog.title}</h2>
             <p className="mt-3 font-bold text-slate-700">
               {confirmDialog.message}
             </p>
@@ -2033,9 +2041,9 @@ function App() {
 
 function Panel({ title, subtitle, children }) {
   return (
-    <Card className="rounded-[1.75rem] border border-white/70 bg-white/80 shadow-sm shadow-slate-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80 dark:shadow-black/20">
+    <Card className="rounded-2xl border border-black/[0.06] bg-white shadow-sm shadow-slate-900/5 dark:border-white/10 dark:bg-[var(--surface)] dark:shadow-black/20">
       <CardContent className="p-5 sm:p-6">
-        <h2 className="text-lg font-black">{title}</h2>
+        <h2 className="text-lg font-bold">{title}</h2>
         <p className="mb-5 text-sm text-slate-400">{subtitle}</p>
         {children}
       </CardContent>
@@ -2096,12 +2104,12 @@ function TxRow({ t, onReview, onEdit, onDelete }) {
 }
 function SystemCard({ icon: Icon, title, status, text }) {
   return (
-    <Card className="rounded-3xl border-white/70 bg-white/80 shadow-sm">
+    <Card className="rounded-3xl border-black/[0.06] bg-white shadow-sm">
       <CardContent className="p-6">
         <div className="mb-4 inline-flex rounded-2xl bg-blue-100 p-3 text-blue-700">
           <Icon />
         </div>
-        <h3 className="font-black">{title}</h3>
+        <h3 className="font-bold">{title}</h3>
         <span className="mt-2 inline-block rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">
           {status}
         </span>
@@ -2115,7 +2123,7 @@ function MobileNavButton({ active, icon: Icon, label, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-black ${active ? "bg-slate-100 text-slate-950 dark:bg-slate-800 dark:text-white" : "text-slate-400"}`}
+      className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[10px] font-bold ${active ? "bg-slate-100 text-slate-950 dark:bg-slate-800 dark:text-white" : "text-slate-400"}`}
     >
       <Icon size={20} />
       <span className="max-w-full truncate">{label}</span>
@@ -2126,7 +2134,7 @@ function MobileNavButton({ active, icon: Icon, label, onClick }) {
 function ModalHead({ title, close }) {
   return (
     <div className="mb-5 flex items-center justify-between">
-      <h2 className="text-2xl font-black">{title}</h2>
+      <h2 className="text-2xl font-bold">{title}</h2>
       <button className="rounded-xl bg-slate-100 p-2" onClick={close}>
         <X size={18} />
       </button>

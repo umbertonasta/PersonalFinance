@@ -43,17 +43,17 @@ export default function TransactionDrilldown({ detail, onClose, onEdit }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="transaction-drilldown-title"
-        className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[2rem] border border-slate-200 bg-white shadow-2xl shadow-black/30 dark:border-white/10 dark:bg-slate-900 sm:max-h-[86vh] sm:rounded-[2rem]"
+        className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl shadow-black/30 dark:border-white/10 dark:bg-slate-900 sm:max-h-[86vh] sm:rounded-2xl"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <header className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white/95 p-5 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/95 sm:p-6">
+        <header className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 bg-white/95 p-5 dark:border-white/10 dark:bg-slate-900/95 sm:p-6">
           <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-[.16em] text-blue-600 dark:text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-blue-600 dark:text-emerald-400">
               Dettaglio dati
             </p>
             <h2
               id="transaction-drilldown-title"
-              className="mt-2 truncate text-2xl font-black text-slate-950 dark:text-white"
+              className="mt-2 truncate text-2xl font-bold text-slate-950 dark:text-white"
             >
               {detail.title}
             </h2>

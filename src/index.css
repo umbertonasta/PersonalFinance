@@ -1,8 +1,16 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Angoli più morbidi in tutto il sito (stile Aurora) */
+@theme {
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.95rem;
+  --radius-2xl: 1.3rem;
+}
+
 :root {
   font-family:
+    "Plus Jakarta Sans Variable",
     Inter,
     ui-sans-serif,
     system-ui,
@@ -13,36 +21,43 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   color-scheme: dark;
-  --page: #f4f7fb;
-  --page-deep: #eaf0f7;
-  --surface: rgba(255, 255, 255, 0.82);
+  --page: #f6f7f9;
+  --page-deep: #f1f3f6;
+  --surface: #ffffff;
   --surface-solid: #ffffff;
-  --surface-soft: #f1f5f9;
-  --border: rgba(148, 163, 184, 0.24);
+  --surface-soft: #f3f5f8;
+  --border: rgba(15, 23, 42, 0.09);
   --text: #0f172a;
   --muted: #64748b;
-  --accent: #2563eb;
-  --accent-soft: rgba(37, 99, 235, 0.12);
-  --shadow: 0 18px 55px rgba(15, 23, 42, 0.08);
+  --accent: #4f46e5;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.05);
 }
 
 html.dark {
   color-scheme: dark;
-  --page: #070b14;
-  --page-deep: #0b1220;
-  --surface: rgba(15, 23, 42, 0.76);
-  --surface-solid: #0f172a;
-  --surface-soft: rgba(30, 41, 59, 0.72);
-  --border: rgba(148, 163, 184, 0.14);
-  --text: #e8eef8;
-  --muted: #94a3b8;
-  --accent: #34d399;
-  --accent-soft: rgba(52, 211, 153, 0.12);
-  --shadow: 0 22px 70px rgba(0, 0, 0, 0.32);
+  --page: #080919;
+  --page-deep: #080919;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-solid: #12142b;
+  --surface-soft: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.12);
+  --text: #eef0ff;
+  --muted: #9aa0c8;
+  --accent: #a78bfa;
+  --accent-soft: rgba(167, 139, 250, 0.14);
+  --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
 }
 
 * {
   box-sizing: border-box;
+}
+
+/* Scala generale: tutto il sito usa rem, quindi cambiare questo valore ridimensiona l'intera interfaccia. */
+@media (min-width: 1024px) {
+  html {
+    font-size: 87.5%;
+  }
 }
 
 html {
@@ -56,18 +71,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background:
-    radial-gradient(
-      circle at 12% 2%,
-      rgba(59, 130, 246, 0.11),
-      transparent 28rem
-    ),
-    radial-gradient(
-      circle at 92% 8%,
-      rgba(16, 185, 129, 0.09),
-      transparent 25rem
-    ),
-    linear-gradient(180deg, var(--page), var(--page-deep));
+  background: var(--page);
   color: var(--text);
   transition:
     background-color 220ms ease,
@@ -549,25 +553,6 @@ html:not(.dark) .field-label {
   --tech-mint: #34d399;
   --tech-coral: #fb7185;
 }
-body {
-  background:
-    radial-gradient(
-      circle at 8% 4%,
-      rgba(56, 189, 248, 0.13),
-      transparent 30rem
-    ),
-    radial-gradient(
-      circle at 88% 10%,
-      rgba(139, 92, 246, 0.1),
-      transparent 28rem
-    ),
-    radial-gradient(
-      circle at 50% 72%,
-      rgba(34, 211, 238, 0.06),
-      transparent 36rem
-    ),
-    linear-gradient(180deg, var(--page), var(--page-deep));
-}
 .tech-panel {
   position: relative;
   overflow: hidden;
@@ -616,15 +601,15 @@ body {
   line-height: 1.55;
 }
 .dashboard-section-heading {
-  padding: 1rem 0.35rem 0.25rem;
-  scroll-margin-top: 1.25rem;
+  padding: 0.75rem 0.15rem 0;
+  scroll-margin-top: 6rem;
 }
 .dashboard-section-heading h2 {
   margin: 0;
   color: var(--text);
-  font-size: clamp(1.35rem, 3vw, 1.8rem);
-  font-weight: 900;
-  letter-spacing: -0.04em;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 .dashboard-section-heading p {
   margin: 0.35rem 0 0;
@@ -634,35 +619,27 @@ body {
 .dashboard-nav {
   position: sticky;
   z-index: 30;
-  top: 0.75rem;
+  top: 3.5rem;
   display: flex;
-  gap: 0.35rem;
-  width: max-content;
-  max-width: 100%;
+  gap: 0.25rem;
+  width: 100%;
   overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: color-mix(in srgb, var(--surface-solid) 78%, transparent);
-  padding: 0.32rem;
-  box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
-  backdrop-filter: blur(22px);
+  border-bottom: 1px solid var(--border);
+  background: var(--page);
+  padding: 0.4rem 0;
 }
 .dashboard-nav button {
   flex: none;
   border: 0;
-  border-radius: 0.72rem;
+  border-radius: 0.6rem;
   background: transparent;
-  padding: 0.62rem 0.9rem;
+  padding: 0.4rem 0.8rem;
   color: var(--muted);
-  font-size: 0.76rem;
-  font-weight: 850;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 .dashboard-nav button:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(56, 189, 248, 0.13),
-    rgba(139, 92, 246, 0.1)
-  );
+  background: var(--surface-soft);
   color: var(--text);
 }
 .insight-ribbon {
@@ -799,4 +776,156 @@ body {
   .floating-controls .logout-button span {
     display: none;
   }
+}
+
+/* Controlli flottanti (tema/esci): piccoli e discreti, non coprono i contenuti. */
+.floating-controls {
+  right: 0.75rem;
+  bottom: 0.75rem;
+  gap: 0.4rem;
+  opacity: 0.85;
+}
+.floating-controls:hover {
+  opacity: 1;
+}
+.floating-controls .theme-switch,
+.floating-controls .logout-button {
+  height: 2.1rem;
+  min-height: 2.1rem;
+  border-radius: 0.65rem;
+  box-shadow: none;
+}
+.floating-controls .theme-switch {
+  width: 2.1rem;
+}
+.floating-controls .logout-button {
+  padding: 0 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+@media (max-width: 639px) {
+  .floating-controls {
+    bottom: 5.5rem;
+  }
+}
+
+
+/* ==========================================================================
+   AURORA NEON (tema scuro)
+   Sfondo con aloni viola/azzurro/rosa, riquadri a vetro, KPI con filo colorato.
+   ========================================================================== */
+html.dark .app-shell {
+  background:
+    radial-gradient(55rem 34rem at 5% -12%, rgba(139, 92, 246, 0.42), transparent 60%),
+    radial-gradient(48rem 30rem at 100% -5%, rgba(34, 211, 238, 0.26), transparent 60%),
+    radial-gradient(40rem 24rem at 60% 115%, rgba(244, 114, 182, 0.16), transparent 60%),
+    #080919;
+}
+
+html.dark .bg-\[var\(--surface\)\],
+html.dark .bg-white {
+  backdrop-filter: blur(20px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .app-header {
+  background: rgba(8, 9, 25, 0.55);
+  backdrop-filter: blur(18px);
+}
+
+html.dark .brand-logo,
+html.dark .cta-button {
+  background: linear-gradient(135deg, #8b5cf6, #22d3ee);
+  color: #fff;
+}
+html.dark .cta-button {
+  box-shadow: 0 0 22px -4px rgba(139, 92, 246, 0.8);
+}
+html.dark .cta-button:hover {
+  filter: brightness(1.1);
+}
+
+/* Sezione attiva nella barra superiore: pillola sfumata */
+html.dark .app-header nav button[aria-current="page"] {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(34, 211, 238, 0.22));
+  color: #fff;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+html.dark .dashboard-nav {
+  background: transparent;
+}
+html.dark .dashboard-nav button:hover {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(34, 211, 238, 0.15));
+}
+
+/* Riquadri delle cifre: filo luminoso + alone nel colore della metrica */
+.kpi-card {
+  position: relative;
+  overflow: hidden;
+}
+html.dark .kpi-card {
+  --k: #a78bfa;
+}
+html.dark .kpi-card[data-tone="emerald"] { --k: #34d399; }
+html.dark .kpi-card[data-tone="rose"] { --k: #fb7185; }
+html.dark .kpi-card[data-tone="blue"] { --k: #38bdf8; }
+html.dark .kpi-card[data-tone="violet"] { --k: #a78bfa; }
+html.dark .kpi-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--k), transparent);
+}
+html.dark .kpi-card {
+  box-shadow:
+    0 0 40px -14px var(--k),
+    0 12px 40px rgba(0, 0, 0, 0.35);
+}
+html.dark .kpi-card strong {
+  font-size: 1.95rem;
+  font-weight: 750;
+}
+html.dark .kpi-card[data-tone="blue"] strong {
+  background: linear-gradient(90deg, #7dd3fc, #c4b5fd);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Linee dei grafici con leggero bagliore */
+html.dark .recharts-area-curve {
+  filter: drop-shadow(0 0 7px currentColor);
+}
+
+/* Riquadri pastello pensati per il tema chiaro: nel tema scuro diventano trasparenti
+   (solo se l'elemento non definisce già una variante dark:). */
+html.dark :is(.bg-orange-50, .bg-orange-100, .bg-amber-50, .bg-amber-100):not([class*="dark:bg"]) {
+  background-color: rgba(251, 191, 36, 0.12);
+}
+html.dark :is(.bg-blue-50, .bg-blue-100, .bg-violet-50, .bg-violet-100):not([class*="dark:bg"]) {
+  background-color: rgba(129, 140, 248, 0.13);
+}
+html.dark :is(.bg-emerald-50, .bg-emerald-100):not([class*="dark:bg"]) {
+  background-color: rgba(52, 211, 153, 0.12);
+}
+html.dark :is(.bg-rose-50, .bg-rose-100):not([class*="dark:bg"]) {
+  background-color: rgba(251, 113, 133, 0.13);
+}
+html.dark :is(.text-orange-900, .text-amber-900, .text-amber-800, .text-orange-800):not([class*="dark:text"]) {
+  color: #fcd34d;
+}
+html.dark :is(.text-blue-900, .text-blue-800, .text-violet-900, .text-violet-800):not([class*="dark:text"]) {
+  color: #c7d2fe;
+}
+html.dark :is(.text-emerald-800, .text-emerald-900):not([class*="dark:text"]) {
+  color: #6ee7b7;
+}
+html.dark :is(.text-rose-800, .text-rose-900):not([class*="dark:text"]) {
+  color: #fda4af;
+}
+html.dark :is(.border-orange-100, .border-amber-200, .border-blue-200, .border-violet-200, .border-rose-200, .border-emerald-200):not([class*="dark:border"]) {
+  border-color: var(--border);
 }

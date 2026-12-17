@@ -413,14 +413,14 @@ export default function TransactionDetailsEditor({
     <div className="w-full min-w-0 max-w-full space-y-5 overflow-x-hidden">
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-600 dark:text-emerald-400">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600 dark:text-emerald-400">
             {mode === "review"
               ? "Classificazione completa"
               : transaction?.id
                 ? "Modifica movimento"
                 : "Nuovo movimento"}
           </p>
-          <h2 className="mt-2 break-words text-xl font-black sm:text-2xl text-slate-950 dark:text-white">
+          <h2 className="mt-2 break-words text-xl font-bold sm:text-2xl text-slate-950 dark:text-white">
             {mode === "review"
               ? "Dai un significato alla spesa"
               : "Dettagli del movimento"}
@@ -455,7 +455,7 @@ export default function TransactionDetailsEditor({
         <button
           type="button"
           onClick={() => setShowGuide((current) => !current)}
-          className="shrink-0 rounded-lg px-2 py-1 text-xs font-black text-blue-600 hover:bg-blue-50 dark:text-emerald-400 dark:hover:bg-slate-700"
+          className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-blue-600 hover:bg-blue-50 dark:text-emerald-400 dark:hover:bg-slate-700"
         >
           {showGuide ? "Nascondi" : "Come funziona?"}
         </button>
@@ -491,7 +491,7 @@ export default function TransactionDetailsEditor({
               localStorage.setItem("finance-classification-guide-seen", "true");
               setShowGuide(false);
             }}
-            className="mt-4 rounded-xl bg-blue-600 px-3 py-2 text-xs font-black text-white dark:bg-emerald-400 dark:text-slate-950"
+            className="mt-4 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white dark:bg-emerald-400 dark:text-slate-950"
           >
             Ho capito
           </button>
@@ -768,7 +768,7 @@ export default function TransactionDetailsEditor({
                     {planClassification.microcategoryId ? ` → ${taxonomy.microcategories.find((item) => item.id === planClassification.microcategoryId)?.name || "Microcategoria"}` : ""}
                   </p>
                   {classificationDiffers ? (
-                    <button type="button" onClick={() => update(planClassification)} className="mt-3 rounded-xl bg-amber-600 px-3 py-2 text-xs font-black text-white">Usa la classificazione del piano</button>
+                    <button type="button" onClick={() => update(planClassification)} className="mt-3 rounded-xl bg-amber-600 px-3 py-2 text-xs font-bold text-white">Usa la classificazione del piano</button>
                   ) : (
                     <small className="mt-2 block text-emerald-700 dark:text-emerald-300">Classificazione applicata automaticamente.</small>
                   )}
@@ -936,10 +936,10 @@ export default function TransactionDetailsEditor({
           onMouseDown={() => setQuick(emptyQuick)}
         >
           <div
-            className="w-full max-w-md rounded-t-[2rem] border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900 sm:rounded-[2rem]"
+            className="w-full max-w-md rounded-t-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900 sm:rounded-2xl"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <h3 className="text-xl font-black text-slate-950 dark:text-white">
+            <h3 className="text-xl font-bold text-slate-950 dark:text-white">
               Nuova {labelForQuick(quick.type)}
             </h3>
             <div className="mt-5 space-y-4">
@@ -999,7 +999,7 @@ export default function TransactionDetailsEditor({
 function Field({ label, question, hint, children }) {
   return (
     <label className="block">
-      <span className="block text-sm font-black text-slate-800 dark:text-slate-200">
+      <span className="block text-sm font-bold text-slate-800 dark:text-slate-200">
         {label}
       </span>
       {question && (

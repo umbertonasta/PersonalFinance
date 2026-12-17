@@ -312,16 +312,16 @@ export default function TaxonomyManager({ onChanged }) {
 
   return (
     <section
-      className={`relative rounded-[1.75rem] border border-slate-200 bg-white/80 p-5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/75 sm:p-6 ${
+      className={`relative rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/75 sm:p-6 ${
         menuId ? "z-[60]" : "z-0"
       }`}
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600 dark:text-emerald-400">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-emerald-400">
             Organizzazione
           </p>
-          <h2 className="mt-2 text-xl font-black text-slate-950 dark:text-white">
+          <h2 className="mt-2 text-xl font-bold text-slate-950 dark:text-white">
             Categorie e dettagli
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-400">
@@ -436,7 +436,7 @@ export default function TaxonomyManager({ onChanged }) {
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-300 px-5 py-10 text-center dark:border-slate-700">
             <Archive className="mx-auto h-8 w-8 text-slate-400" />
-            <h3 className="mt-3 font-black text-slate-950 dark:text-white">
+            <h3 className="mt-3 font-bold text-slate-950 dark:text-white">
               Nessun elemento
             </h3>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
@@ -450,10 +450,10 @@ export default function TaxonomyManager({ onChanged }) {
         <Dialog onClose={() => !saving && setEditor(null)}>
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-600 dark:text-emerald-400">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600 dark:text-emerald-400">
                 {editor.mode === "create" ? "Nuovo elemento" : "Modifica"}
               </p>
-              <h3 className="mt-2 text-xl font-black text-slate-950 dark:text-white">
+              <h3 className="mt-2 text-xl font-bold text-slate-950 dark:text-white">
                 {editor.mode === "create" ? "Aggiungi" : "Modifica"}{" "}
                 {activeConfiguration.singular}
               </h3>
@@ -503,7 +503,7 @@ export default function TaxonomyManager({ onChanged }) {
             <CloseButton onClick={() => setConfirmDelete(null)} />
           </div>
 
-          <h3 className="mt-5 text-xl font-black text-slate-950 dark:text-white">
+          <h3 className="mt-5 text-xl font-bold text-slate-950 dark:text-white">
             Eliminare “{confirmDelete.item.name}”?
           </h3>
 
@@ -744,7 +744,7 @@ function Dialog({ children, onClose }) {
       onMouseDown={onClose}
     >
       <div
-        className="max-h-[92vh] w-full max-w-lg overflow-auto rounded-t-[2rem] border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900 sm:rounded-[2rem]"
+        className="max-h-[92vh] w-full max-w-lg overflow-auto rounded-t-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900 sm:rounded-2xl"
         onMouseDown={(event) => event.stopPropagation()}
       >
         {children}

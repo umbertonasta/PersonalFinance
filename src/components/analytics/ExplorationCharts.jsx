@@ -56,10 +56,10 @@ export default function ExplorationCharts({
     [rows, range, compareRows],
   );
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80 sm:p-6">
+    <section className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[var(--surface)] sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
         <div>
-          <h2 className="text-lg font-black dark:text-white">
+          <h2 className="text-lg font-bold dark:text-white">
             Esplora i tuoi dati
           </h2>
           <p className="text-sm text-slate-400">
@@ -71,7 +71,7 @@ export default function ExplorationCharts({
             <button
               key={item.id}
               onClick={() => setTab(item.id)}
-              className={`rounded-lg px-3 py-2 text-xs font-black ${tab === item.id ? "bg-white shadow dark:bg-slate-950 dark:text-white" : "text-slate-500"}`}
+              className={`rounded-lg px-3 py-2 text-xs font-bold ${tab === item.id ? "bg-white shadow dark:bg-slate-950 dark:text-white" : "text-slate-500"}`}
             >
               {item.label}
             </button>
