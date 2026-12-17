@@ -78,10 +78,12 @@ export default function MovementsView({
   onReview,
   onDelete,
 }) {
-  const [taxonomy, setTaxonomy] = useState({ categories: [] });
+  const [taxonomy, setTaxonomy] = useState({ categories: [], subcategories: [], microcategories: [] });
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
   const [categoryId, setCategoryId] = useState("all");
+  const [subId, setSubId] = useState("all");
+  const [microId, setMicroId] = useState("all");
   const [merchant, setMerchant] = useState("");
   const [minAmount, setMinAmount] = useState("");
   const [maxAmount, setMaxAmount] = useState("");
@@ -104,6 +106,20 @@ export default function MovementsView({
       cancelled = true;
     };
   }, [transactions]);
+
+  const subOptions = useMemo(
+    () =>
+      (taxonomy.subcategories || []).filter(
+        (item) => categoryId === "all" || categoryId === "none" || item.category_id === categoryId,
+      ),
+    [taxonomy, categoryId],
+  );
+  const microOptions = useMemo(() => {
+    const allowed = new Set(subOptions.map((item) => item.id));
+    return (taxonomy.microcategories || []).filter((item) =>
+      subId !== "all" ? item.subcategory_id === subId : allowed.has(item.subcategory_id),
+    );
+  }, [taxonomy, subOptions, subId]);
 
   const categoryById = useMemo(
     () => new Map(taxonomy.categories.map((item) => [item.id, item])),
@@ -143,6 +159,8 @@ export default function MovementsView({
       if (type !== "all" && t.type !== type) return false;
       if (categoryId === "none" ? t.category_id : categoryId !== "all" && t.category_id !== categoryId)
         return false;
+      if (subId !== "all" && t.subcategory_id !== subId) return false;
+      if (microId !== "all" && t.microcategory_id !== microId) return false;
       if (onlyReview && !needsClassification(t)) return false;
       if (range.start && t.date < range.start) return false;
       if (range.end && t.date > range.end) return false;
@@ -178,6 +196,8 @@ export default function MovementsView({
     query,
     type,
     categoryId,
+    subId,
+    microId,
     merchant,
     minAmount,
     maxAmount,
@@ -217,6 +237,8 @@ export default function MovementsView({
     type !== "all" && (type === "income" ? "Solo entrate" : "Solo spese"),
     categoryId !== "all" &&
       (categoryId === "none" ? "Senza categoria" : categoryById.get(categoryId)?.name),
+    subId !== "all" && (taxonomy.subcategories || []).find((x) => x.id === subId)?.name,
+    microId !== "all" && (taxonomy.microcategories || []).find((x) => x.id === microId)?.name,
     merchant && `Esercente: ${merchant}`,
     minAmount !== "" && `da ${minAmount} €`,
     maxAmount !== "" && `fino a ${maxAmount} €`,
@@ -228,6 +250,8 @@ export default function MovementsView({
     setQuery("");
     setType("all");
     setCategoryId("all");
+    setSubId("all");
+    setMicroId("all");
     setMerchant("");
     setMinAmount("");
     setMaxAmount("");
@@ -344,7 +368,11 @@ export default function MovementsView({
               <span className="mb-1 block text-[0.7rem] font-medium text-slate-400">Categoria</span>
               <select
                 value={categoryId}
-                onChange={(e) => withReset(setCategoryId)(e.target.value)}
+                onChange={(e) => {
+                  withReset(setCategoryId)(e.target.value);
+                  setSubId("all");
+                  setMicroId("all");
+                }}
                 className={`${fieldClass} w-full`}
               >
                 <option value="all">Tutte</option>
@@ -352,6 +380,39 @@ export default function MovementsView({
                 {taxonomy.categories.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.icon} {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[0.7rem] font-medium text-slate-400">Sottocategoria</span>
+              <select
+                value={subId}
+                onChange={(e) => {
+                  withReset(setSubId)(e.target.value);
+                  setMicroId("all");
+                }}
+                className={`${fieldClass} w-full`}
+              >
+                <option value="all">Tutte</option>
+                {subOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.icon} {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[0.7rem] font-medium text-slate-400">Microcategoria</span>
+              <select
+                value={microId}
+                onChange={(e) => withReset(setMicroId)(e.target.value)}
+                className={`${fieldClass} w-full`}
+              >
+                <option value="all">Tutte</option>
+                {microOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
                   </option>
                 ))}
               </select>
