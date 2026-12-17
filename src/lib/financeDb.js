@@ -10,6 +10,21 @@ async function getCurrentUser() {
   return user;
 }
 
+const PAGE_SIZE = 1000;
+
+// Supabase/PostgREST restituisce al massimo ~1000 righe per richiesta: scarichiamo
+// a pagine finché ne arrivano meno di PAGE_SIZE, così nessun dato viene troncato.
+async function fetchAllRows(buildQuery) {
+  const rows = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await buildQuery().range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 function fromTransactionRow(row) {
   return {
     id: row.id,
@@ -90,42 +105,46 @@ export async function checkAuthenticatedDatabase() {
 
 export async function loadFinanceData() {
   await getCurrentUser();
-  const [transactionsResult, rulesResult, budgetsResult, accountsResult, installmentPlansResult] =
+  const [transactionRows, rulesRows, budgetsRows, accountsRows, installmentPlanRows] =
     await Promise.all([
-      supabase
-        .from("transactions")
-        .select("*")
-        .order("transaction_date", { ascending: false })
-        .order("created_at", { ascending: false }),
-      supabase.from("merchant_rules").select("*").order("created_at"),
-      supabase.from("budgets").select("*").order("category"),
-      supabase.from("accounts").select("*").order("created_at"),
-      supabase.from("installment_plans").select("*").order("created_at"),
+      fetchAllRows(() =>
+        supabase
+          .from("transactions")
+          .select("*")
+          .order("transaction_date", { ascending: false })
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false }),
+      ),
+      fetchAllRows(() =>
+        supabase.from("merchant_rules").select("*").order("created_at").order("id"),
+      ),
+      fetchAllRows(() =>
+        supabase.from("budgets").select("*").order("category"),
+      ),
+      fetchAllRows(() =>
+        supabase.from("accounts").select("*").order("created_at").order("id"),
+      ),
+      fetchAllRows(() =>
+        supabase.from("installment_plans").select("*").order("created_at").order("id"),
+      ),
     ]);
-  const error = [
-    transactionsResult.error,
-    rulesResult.error,
-    budgetsResult.error,
-    accountsResult.error,
-    installmentPlansResult.error,
-  ].find(Boolean);
-  if (error) throw error;
 
-  const transactionRows = transactionsResult.data || [];
   const transactionIds = transactionRows.map((row) => row.id);
   const tagMap = new Map();
 
   if (transactionIds.length > 0) {
-    // Do not put hundreds of UUIDs in a single GET query. With a large archive,
-    // PostgREST can reject the URL as 400 Bad Request. RLS already limits the
-    // result to the current user's rows, so loading the tag links directly is safe.
-    const { data: tagLinks, error: tagError } = await supabase
-      .from("transaction_tags")
-      .select("transaction_id, tag_id");
-    if (tagError) throw tagError;
+    // RLS limita già il risultato alle righe dell'utente. Non passiamo gli id
+    // nella query (URL troppo lungo -> 400), ma paginiamo la lettura.
+    const tagLinks = await fetchAllRows(() =>
+      supabase
+        .from("transaction_tags")
+        .select("transaction_id, tag_id")
+        .order("transaction_id")
+        .order("tag_id"),
+    );
 
     const knownTransactionIds = new Set(transactionIds);
-    for (const link of tagLinks || []) {
+    for (const link of tagLinks) {
       if (!knownTransactionIds.has(link.transaction_id)) continue;
       const current = tagMap.get(link.transaction_id) || [];
       current.push(link.tag_id);
@@ -137,7 +156,7 @@ export async function loadFinanceData() {
     transactions: transactionRows.map((row) =>
       fromTransactionRow({ ...row, tag_ids: tagMap.get(row.id) || [] }),
     ),
-    rules: (rulesResult.data || []).map((row) => ({
+    rules: rulesRows.map((row) => ({
       id: row.id,
       pattern: row.pattern,
       normalized_merchant: row.normalized_merchant || "",
@@ -149,13 +168,13 @@ export async function loadFinanceData() {
       active: row.active,
     })),
     budgets: Object.fromEntries(
-      (budgetsResult.data || []).map((row) => [
+      budgetsRows.map((row) => [
         row.category,
         Number(row.monthly_limit),
       ]),
     ),
-    installmentPlans: (installmentPlansResult.data || []).map(fromInstallmentPlanRow),
-    accounts: (accountsResult.data || []).map((row) => ({
+    installmentPlans: installmentPlanRows.map(fromInstallmentPlanRow),
+    accounts: accountsRows.map((row) => ({
       id: row.id,
       name: row.name,
       institution: row.institution,
@@ -280,15 +299,41 @@ export async function saveBudgets(budgets) {
       category,
       monthly_limit: Number(value),
     }));
-  const { error: deleteError } = await supabase
-    .from("budgets")
-    .delete()
-    .eq("user_id", user.id);
-  if (deleteError) throw deleteError;
-  if (rows.length) {
-    const { error } = await supabase.from("budgets").insert(rows);
+
+  // Niente "cancella tutto e reinserisci": se qualcosa fallisce a metà i budget
+  // esistenti restano intatti. Si cancella solo ciò che è stato tolto, si aggiorna
+  // ciò che esiste e si inserisce solo ciò che è nuovo.
+  const existing = await fetchAllRows(() =>
+    supabase.from("budgets").select("category").eq("user_id", user.id).order("category"),
+  );
+  const existingCategories = new Set(existing.map((row) => row.category));
+  const nextCategories = new Set(rows.map((row) => row.category));
+
+  const removed = [...existingCategories].filter((name) => !nextCategories.has(name));
+  if (removed.length) {
+    const { error } = await supabase
+      .from("budgets")
+      .delete()
+      .eq("user_id", user.id)
+      .in("category", removed);
     if (error) throw error;
   }
+
+  const toInsert = rows.filter((row) => !existingCategories.has(row.category));
+  if (toInsert.length) {
+    const { error } = await supabase.from("budgets").insert(toInsert);
+    if (error) throw error;
+  }
+
+  for (const row of rows.filter((item) => existingCategories.has(item.category))) {
+    const { error } = await supabase
+      .from("budgets")
+      .update({ monthly_limit: row.monthly_limit })
+      .eq("user_id", user.id)
+      .eq("category", row.category);
+    if (error) throw error;
+  }
+
   return Object.fromEntries(
     rows.map((row) => [row.category, row.monthly_limit]),
   );
@@ -296,24 +341,41 @@ export async function saveBudgets(budgets) {
 
 export async function setTransactionTags(transactionId, tagIds = []) {
   const user = await getCurrentUser();
-  const { error: deleteError } = await supabase
-    .from("transaction_tags")
-    .delete()
-    .eq("transaction_id", transactionId);
-  if (deleteError) throw deleteError;
-
   const uniqueIds = [...new Set(tagIds.filter(Boolean))];
-  if (uniqueIds.length > 0) {
+
+  // Differenza invece di "cancella tutto e reinserisci": si inseriscono prima i
+  // tag nuovi e poi si rimuovono solo quelli tolti, così un errore non azzera i tag.
+  const { data: currentLinks, error: loadError } = await supabase
+    .from("transaction_tags")
+    .select("tag_id")
+    .eq("transaction_id", transactionId);
+  if (loadError) throw loadError;
+
+  const current = new Set((currentLinks || []).map((row) => String(row.tag_id)));
+  const wanted = new Set(uniqueIds.map(String));
+  const toAdd = uniqueIds.filter((id) => !current.has(String(id)));
+  const toRemove = [...current].filter((id) => !wanted.has(id));
+
+  if (toAdd.length > 0) {
     const { error: insertError } = await supabase
       .from("transaction_tags")
       .insert(
-        uniqueIds.map((tagId) => ({
+        toAdd.map((tagId) => ({
           transaction_id: transactionId,
           tag_id: tagId,
           user_id: user.id,
         })),
       );
     if (insertError) throw insertError;
+  }
+
+  if (toRemove.length > 0) {
+    const { error: deleteError } = await supabase
+      .from("transaction_tags")
+      .delete()
+      .eq("transaction_id", transactionId)
+      .in("tag_id", toRemove);
+    if (deleteError) throw deleteError;
   }
   return uniqueIds;
 }
