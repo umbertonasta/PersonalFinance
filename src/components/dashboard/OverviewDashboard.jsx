@@ -324,7 +324,7 @@ export default function OverviewDashboard({
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={model.trend}
-                margin={{ top: 12, right: 8, left: -18, bottom: 0 }}
+                margin={{ top: 12, right: 8, left: 0, bottom: 0 }}
               >
                 <defs>
                   <linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1">
@@ -351,6 +351,7 @@ export default function OverviewDashboard({
                   axisLine={false}
                   tickLine={false}
                   fontSize={11}
+                  width={58}
                   tickFormatter={(value) => `${Math.round(value)} €`}
                 />
                 <Tooltip content={<ChartTooltip />} />
@@ -1450,7 +1451,10 @@ function MetricCard({
   const difference = compareValue == null ? null : value - compareValue;
 
   return (
-    <div className="rounded-2xl border border-black/[0.06] bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[var(--surface)]">
+    <div
+      data-tone={tone}
+      className="kpi-card rounded-2xl border border-black/[0.06] bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[var(--surface)]"
+    >
       <div className="flex items-center justify-between gap-2">
         <p className="text-[0.8rem] font-medium text-slate-500 dark:text-slate-400">
           {title}

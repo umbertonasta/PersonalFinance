@@ -1043,11 +1043,11 @@ function App() {
       </div>
     );
   return (
-    <div className="h-[100dvh] w-full max-w-full overflow-hidden bg-[var(--page)] text-slate-950 transition-colors duration-300  dark:text-slate-100">
+    <div className="app-shell h-[100dvh] w-full max-w-full overflow-hidden bg-[var(--page)] text-slate-950 transition-colors duration-300  dark:text-slate-100">
       <div className="mx-auto h-full w-full min-w-0 max-w-[1520px] overflow-x-hidden overflow-y-auto px-3 pb-28 [overscroll-behavior-y:contain] sm:px-6 sm:pb-8">
-        <header className="sticky top-0 z-40 -mx-3 mb-4 flex h-14 items-center gap-3 border-b border-black/[0.06] bg-[var(--page)]/90 px-3 backdrop-blur-md dark:border-white/[0.07] sm:-mx-6 sm:px-6">
+        <header className="app-header sticky top-0 z-40 -mx-3 mb-4 flex h-14 items-center gap-3 border-b border-black/[0.06] bg-[var(--page)]/90 px-3 backdrop-blur-md dark:border-white/[0.07] sm:-mx-6 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-white dark:bg-emerald-300 dark:text-slate-950">
+            <div className="brand-logo grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-600 text-white dark:bg-emerald-300 dark:text-slate-950">
               <Landmark size={17} />
             </div>
             <h1 className="hidden truncate text-sm font-semibold tracking-tight text-slate-950 dark:text-white lg:block">
@@ -1135,7 +1135,7 @@ function App() {
                 <Upload size={15} />
               </button>
               <button
-                className="ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-[0.82rem] font-semibold text-white hover:bg-indigo-500 dark:bg-emerald-300 dark:text-slate-950 dark:hover:bg-emerald-200"
+                className="cta-button ml-1 flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3 text-[0.82rem] font-semibold text-white hover:bg-indigo-500 dark:bg-emerald-300 dark:text-slate-950 dark:hover:bg-emerald-200"
                 onClick={openNewMovement}
               >
                 <Plus size={15} />
