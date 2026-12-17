@@ -829,8 +829,9 @@ html.dark .bg-white {
 }
 
 html.dark .app-header {
-  background: rgba(8, 9, 25, 0.55);
-  backdrop-filter: blur(18px);
+  background: rgba(8, 9, 25, 0.94);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 html.dark .brand-logo,
@@ -854,7 +855,11 @@ html.dark .app-header nav button[aria-current="page"] {
 }
 
 html.dark .dashboard-nav {
-  background: transparent;
+  background: rgba(8, 9, 25, 0.94);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.8);
+  padding-inline: 0.5rem;
 }
 html.dark .dashboard-nav button:hover {
   background: linear-gradient(135deg, rgba(139, 92, 246, 0.25), rgba(34, 211, 238, 0.15));
@@ -928,4 +933,68 @@ html.dark :is(.text-rose-800, .text-rose-900):not([class*="dark:text"]) {
 }
 html.dark :is(.border-orange-100, .border-amber-200, .border-blue-200, .border-violet-200, .border-rose-200, .border-emerald-200):not([class*="dark:border"]) {
   border-color: var(--border);
+}
+
+/* ===== Neon: finestre, moduli, pulsanti ===== */
+html.dark .modal-overlay {
+  background: rgba(4, 5, 18, 0.72);
+  backdrop-filter: blur(10px);
+}
+html.dark [role="dialog"] {
+  background: rgba(16, 18, 40, 0.9) !important;
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 30px 80px -20px rgba(0, 0, 0, 0.8),
+    0 0 50px -18px rgba(139, 92, 246, 0.55);
+}
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select,
+html.dark textarea {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f1f5f9;
+  color-scheme: dark;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: rgba(203, 213, 225, 0.45);
+}
+html.dark input:not([type="checkbox"]):not([type="radio"]):focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.28);
+}
+html.dark input[type="checkbox"],
+html.dark input[type="radio"] {
+  accent-color: #8b5cf6;
+}
+html.dark select option {
+  background: #12142b;
+  color: #f1f5f9;
+}
+/* Pulsanti primari: da verde a gradiente neon */
+html.dark button[class*="dark:bg-emerald-"],
+html.dark span[class*="dark:bg-emerald-400"],
+html.dark button.bg-blue-600 {
+  background-image: linear-gradient(135deg, #8b5cf6, #22d3ee) !important;
+  background-color: transparent !important;
+  color: #fff !important;
+  box-shadow: 0 0 20px -6px rgba(139, 92, 246, 0.85);
+}
+html.dark button[class*="dark:bg-emerald-"]:hover {
+  filter: brightness(1.12);
+}
+/* Pulsanti secondari: vetro */
+html.dark button[class*="dark:bg-slate-900/75"] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html.dark button[class*="dark:bg-slate-900/75"]:hover {
+  background-color: rgba(255, 255, 255, 0.11) !important;
+}
+html.dark [role="dialog"] [class*="text-emerald-"] {
+  color: #67e8f9 !important;
 }
