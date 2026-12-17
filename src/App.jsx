@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   BarChart3,
@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  CircleHelp,
   Cloud,
   Database,
   Download,
@@ -18,7 +17,6 @@ import {
   Link2,
   Plus,
   RefreshCw,
-  Search,
   Settings2,
   ShieldCheck,
   Trash2,
@@ -51,6 +49,7 @@ const TaxonomyManager = lazy(() => import("@/components/taxonomy/TaxonomyManager
 import { loadTaxonomy } from "@/lib/taxonomyDb";
 import BudgetEditor from "@/components/BudgetEditor";
 const TransactionDetailsEditor = lazy(() => import("@/components/transactions/TransactionDetailsEditor"));
+const MovementsView = lazy(() => import("@/components/movements/MovementsView"));
 const OverviewDashboard = lazy(() => import("@/components/dashboard/OverviewDashboard"));
 
 const euro = new Intl.NumberFormat("it-IT", {
@@ -63,7 +62,6 @@ const localDateKey = (d = new Date()) =>
   `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 const currentMonth = localDateKey().slice(0, 7);
 const today = () => localDateKey();
-const monthKey = (d) => d.slice(0, 7);
 const labelMonth = (key) =>
   new Date(`${key}-01T12:00:00`).toLocaleDateString("it-IT", {
     month: "long",
@@ -337,7 +335,7 @@ function Modal({ open, onClose, children, wide = false }) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="modal-overlay fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -397,7 +395,6 @@ function App() {
   const [selectedPendingIds, setSelectedPendingIds] = useState([]);
   const [bulkClassification, setBulkClassification] = useState(null);
   const [savingBulk, setSavingBulk] = useState(false);
-  const [search, setSearch] = useState("");
   const [form, setForm] = useState({
     type: "expense",
     amount: "",
@@ -457,18 +454,8 @@ function App() {
     setSelectedPendingIds([]);
   }, [month, tab]);
 
-  const monthTx = useMemo(
-    () => transactions.filter((t) => monthKey(t.date) === month),
-    [transactions, month],
-  );
   const pending = transactions.filter(needsClassification);
-  const filtered = monthTx
-    .filter((t) =>
-      `${t.description} ${t.raw_description || ""} ${t.category || ""}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date));
+
 
   function openNewMovement() {
     setEditingId(null);
@@ -1297,28 +1284,16 @@ function App() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            <Panel title="Movimenti" subtitle="Manuali e importati">
-              <div className="relative mb-4">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-                <Input
-                  className="rounded-xl pl-10"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cerca..."
-                />
-              </div>
-              <div className="space-y-2">
-                {filtered.map((t) => (
-                  <TxRow
-                    key={t.id}
-                    t={t}
-                    onReview={() => setReviewItem(t)}
-                    onEdit={() => openEditMovement(t)}
-                    onDelete={() => requestDelete(t)}
-                  />
-                ))}
-              </div>
-            </Panel>
+            <Suspense fallback={<LazyFallback />}>
+              <MovementsView
+                transactions={transactions}
+                month={month}
+                needsClassification={needsClassification}
+                onEdit={openEditMovement}
+                onReview={setReviewItem}
+                onDelete={requestDelete}
+              />
+            </Suspense>
           </motion.main>
         )}
 
@@ -2048,58 +2023,6 @@ function Panel({ title, subtitle, children }) {
         {children}
       </CardContent>
     </Card>
-  );
-}
-function TxRow({ t, onReview, onEdit, onDelete }) {
-  const c = t.category ? cat(t.category) : { icon: "❓", color: "#f97316" };
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-transparent bg-slate-50/80 p-3 transition hover:border-slate-200 hover:bg-white dark:bg-slate-800/55 dark:hover:border-slate-700 dark:hover:bg-slate-800">
-      <div
-        className="grid h-11 w-11 place-items-center rounded-xl text-xl"
-        style={{ background: `${c.color}18` }}
-      >
-        {c.icon}
-      </div>
-      <div className="min-w-0 flex-1">
-        <b className="block truncate">{t.description}</b>
-        <span className="text-xs text-slate-400">
-          {t.category || "Da classificare"}
-          {t.subcategory_id ? " · Dettaglio assegnato" : ""}
-          {t.microcategory_id ? " · Microcategoria assegnata" : ""} ·{" "}
-          {t.source === "csv"
-            ? "CSV"
-            : t.source === "bank"
-              ? "Banca"
-              : "Manuale"}{" "}
-          · {t.bank_status === "pending" ? "In sospeso" : "Contabilizzata"}
-        </span>
-      </div>
-      <b className={t.type === "income" ? "text-emerald-600" : "text-rose-600"}>
-        {t.type === "income" ? "+" : "−"}
-        {euro.format(t.amount)}
-      </b>
-      <button
-        onClick={onEdit}
-        className="rounded-lg p-2 text-slate-400 hover:bg-blue-50 hover:text-blue-600"
-        title="Modifica"
-      >
-        <Edit3 size={16} />
-      </button>
-      {needsClassification(t) && (
-        <button
-          onClick={onReview}
-          className="rounded-lg bg-orange-100 p-2 text-orange-700"
-        >
-          <CircleHelp size={16} />
-        </button>
-      )}
-      <button
-        onClick={onDelete}
-        className="rounded-lg p-2 text-slate-300 hover:text-rose-600"
-      >
-        <Trash2 size={16} />
-      </button>
-    </div>
   );
 }
 function SystemCard({ icon: Icon, title, status, text }) {
