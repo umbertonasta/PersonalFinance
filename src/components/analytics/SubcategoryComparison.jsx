@@ -70,8 +70,8 @@ export default function SubcategoryComparison({
   if (!data.length) return null;
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80 sm:p-6">
-      <h2 className="text-lg font-black text-slate-950 dark:text-white">
+    <section className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[var(--surface)] sm:p-6">
+      <h2 className="text-lg font-bold text-slate-950 dark:text-white">
         Sottocategorie a confronto
       </h2>
       <p className="mt-1 text-sm text-slate-400">
@@ -101,11 +101,11 @@ export default function SubcategoryComparison({
               }`}
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="font-black text-slate-950 dark:text-white">
+                <span className="font-bold text-slate-950 dark:text-white">
                   {item.icon} {item.name}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1 text-xs font-black ${
+                  className={`inline-flex items-center gap-1 text-xs font-bold ${
                     increased
                       ? "text-rose-500"
                       : decreased

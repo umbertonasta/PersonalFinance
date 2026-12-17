@@ -8,9 +8,6 @@ import {
   ChevronDown,
   ChevronUp,
   CalendarDays,
-  CircleDollarSign,
-  Inbox,
-  ReceiptText,
   Target,
   TrendingDown,
   TrendingUp,
@@ -63,7 +60,6 @@ const euro = new Intl.NumberFormat("it-IT", {
   style: "currency",
   currency: "EUR",
 });
-const monthKey = (date) => String(date || "").slice(0, 7);
 
 export default function OverviewDashboard({
   transactions,
@@ -147,6 +143,18 @@ export default function OverviewDashboard({
       buildDashboardModel(transactions, taxonomy, budgets, range, compareRange),
     [transactions, taxonomy, budgets, range, compareRange],
   );
+  const averageDaily = rangeDays > 0 ? model.expenses / rangeDays : 0;
+  // Stima di fine mese: solo se il periodo è il mese in corso dal giorno 1 a oggi.
+  const todayKey = todayIso();
+  const monthProjection = (() => {
+    if (!range?.start || !range?.end) return null;
+    const isCurrentMonthToDate =
+      range.start === `${todayKey.slice(0, 7)}-01` && range.end === todayKey;
+    if (!isCurrentMonthToDate || rangeDays < 3) return null;
+    const [year, monthIndex] = todayKey.slice(0, 7).split("-").map(Number);
+    const daysInMonth = new Date(year, monthIndex, 0).getDate();
+    return (model.expenses / rangeDays) * daysInMonth;
+  })();
 
   if (selectedCategoryId) {
     const category = taxonomy.categories.find(
@@ -200,12 +208,6 @@ export default function OverviewDashboard({
         onCustomComparisonRangeChange={setCustomComparisonRange}
       />
       <DashboardNavigator />
-      {compareRange && (
-        <p className="px-2 text-xs font-semibold text-slate-400">
-          Confronto attivo con:{" "}
-          <span className="capitalize">{compareRange.label}</span>
-        </p>
-      )}
       {compareRange && rangeDays !== comparisonDays && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-200">
           I periodi hanno durate diverse: {rangeDays} giorni contro{" "}
@@ -215,7 +217,7 @@ export default function OverviewDashboard({
       )}
       <section
         id="overview"
-        className="grid scroll-mt-24 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid scroll-mt-28 grid-cols-2 gap-3 xl:grid-cols-4"
       >
         <MetricCard
           title="Entrate"
@@ -223,7 +225,6 @@ export default function OverviewDashboard({
           change={model.incomeChange}
           compareValue={model.comparisonIncome}
           kind="income"
-          description="Totale delle entrate ricevute nel periodo selezionato"
           icon={ArrowUpRight}
           tone="emerald"
         />
@@ -233,71 +234,93 @@ export default function OverviewDashboard({
           change={model.expenseChange}
           compareValue={model.comparisonExpenses}
           kind="expense"
-          description="Totale delle uscite sostenute nel periodo selezionato"
           icon={ArrowDownRight}
           tone="rose"
         />
         <MetricCard
-          title="Saldo del periodo"
+          title="Saldo"
           value={model.balance}
-          description={`Entrate ${euro.format(model.income)} meno spese ${euro.format(model.expenses)}`}
-          explanation={
+          hint={
             model.balance >= 0
-              ? `Nel periodo sono rimasti ${euro.format(model.balance)}`
-              : `Le spese superano le entrate di ${euro.format(Math.abs(model.balance))}`
+              ? "Rimasto nel periodo"
+              : "Le spese superano le entrate"
           }
           icon={Wallet}
           tone="blue"
         />
         <MetricCard
-          title="Tasso di risparmio"
+          title="Risparmio"
           value={model.savingRate}
           percent
-          description="Percentuale delle entrate rimasta dopo aver sottratto le spese"
-          explanation={
+          hint={
             model.income > 0
-              ? `Sono rimasti ${euro.format(Math.max(model.savingRate, 0))} ogni 100 € ricevuti`
-              : "Non calcolabile senza entrate nel periodo"
+              ? `${euro.format(Math.max(model.savingRate, 0))} ogni 100 € ricevuti`
+              : "Servono entrate nel periodo"
           }
           icon={Target}
           tone="violet"
         />
       </section>
 
-      <InstallmentOverview
-        plans={installmentPlans}
-        transactions={transactions}
-        onDeletePlan={onDeleteInstallmentPlan}
-        onUpdatePlan={onUpdateInstallmentPlan}
-        onLinkTransaction={onLinkInstallmentTransaction}
-        onUnlinkTransaction={onUnlinkInstallmentTransaction}
-      />
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <MiniStat
+          label="Spesa media al giorno"
+          value={euro.format(averageDaily)}
+          hint={`su ${rangeDays} giorni`}
+        />
+        {monthProjection != null ? (
+          <MiniStat
+            label="Stima spese a fine mese"
+            value={euro.format(monthProjection)}
+            hint="stima: media dei giorni passati"
+          />
+        ) : (
+          <MiniStat
+            label="Spesa media per movimento"
+            value={euro.format(model.averageExpense)}
+            hint={`${model.transactionCount} movimenti`}
+          />
+        )}
+        <MiniStat
+          label="Categoria principale"
+          value={model.topCategory?.name || "—"}
+          hint={
+            model.topCategory
+              ? `${model.topCategory.share.toFixed(0)}% delle spese`
+              : "Classifica i movimenti"
+          }
+        />
+        <MiniStat
+          label="Da classificare"
+          value={String(model.pendingCount)}
+          hint={
+            model.pendingCount
+              ? `${euro.format(model.pendingValue)} · apri`
+              : "Tutto in ordine"
+          }
+          onClick={model.pendingCount ? onOpenInbox : undefined}
+          tone={model.pendingCount ? "amber" : undefined}
+        />
+      </section>
 
-      <section className="grid items-start gap-4 xl:grid-cols-[1.55fr_.85fr]">
+      <section className="grid items-stretch gap-4 xl:grid-cols-[1.55fr_.85fr]">
         <DashboardPanel
+          className="flex flex-col"
           title="Il ritmo del tuo denaro"
           subtitle={`Entrate e spese · ${range.label}`}
         >
-          <div className="mb-4 rounded-2xl border border-slate-200/70 bg-slate-50/60 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/35">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-              <span className="mr-1 font-black uppercase tracking-wide text-slate-400">
-                Periodo selezionato
-              </span>
-              <LegendItem color="#34d399" label="Entrate" />
-              <LegendItem color="#fb7185" label="Spese" />
-            </div>
+          <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <LegendItem color="#34d399" label="Entrate" />
+            <LegendItem color="#fb7185" label="Spese" />
             {compareRange && (
-              <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200/70 pt-2 text-xs dark:border-slate-700">
-                <span className="mr-1 font-black uppercase tracking-wide text-slate-400">
-                  Confronto
-                </span>
-                <LegendItem color="#34d399" label="Entrate" dashed />
-                <LegendItem color="#fb7185" label="Spese" dashed />
-                <span className="text-slate-400">{compareRange.label}</span>
-              </div>
+              <>
+                <span className="text-slate-300 dark:text-slate-600">|</span>
+                <LegendItem color="#34d399" label="Entrate (confronto)" dashed />
+                <LegendItem color="#fb7185" label="Spese (confronto)" dashed />
+              </>
             )}
           </div>
-          <div className="h-80">
+          <div className="min-h-72 flex-1">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
                 data={model.trend}
@@ -337,7 +360,7 @@ export default function OverviewDashboard({
                   name="Entrate · periodo selezionato"
                   stroke="#34d399"
                   fill="url(#incomeFill)"
-                  strokeWidth={3}
+                  strokeWidth={2}
                 />
                 <Area
                   type="monotone"
@@ -345,7 +368,7 @@ export default function OverviewDashboard({
                   name="Spese · periodo selezionato"
                   stroke="#fb7185"
                   fill="url(#expenseFill)"
-                  strokeWidth={3}
+                  strokeWidth={2}
                 />
                 {compareRange && (
                   <Area
@@ -380,15 +403,15 @@ export default function OverviewDashboard({
           title="Dove spendi - Categorie"
           subtitle="Distribuzione delle spese per categoria · seleziona una voce per approfondire"
         >
-          <div className="relative h-52">
+          <div className="relative h-44">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
                   data={model.categories}
                   dataKey="value"
                   nameKey="name"
-                  innerRadius={58}
-                  outerRadius={88}
+                  innerRadius={52}
+                  outerRadius={78}
                   paddingAngle={3}
                   onClick={(entry) =>
                     entry.categoryId && setSelectedCategoryId(entry.categoryId)
@@ -412,7 +435,7 @@ export default function OverviewDashboard({
             </div>
           </div>
           <div className="space-y-2">
-            {model.categories.slice(0, 6).map((item) => (
+            {model.categories.slice(0, 5).map((item) => (
               <button
                 key={item.key}
                 type="button"
@@ -421,10 +444,10 @@ export default function OverviewDashboard({
                     ? setSelectedCategoryId(item.categoryId)
                     : onOpenInbox()
                 }
-                className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition hover:bg-slate-100 dark:hover:bg-white/5"
               >
                 <span
-                  className="grid h-9 w-9 place-items-center rounded-xl"
+                  className="grid h-8 w-8 place-items-center rounded-lg"
                   style={{ backgroundColor: `${item.color}20` }}
                 >
                   {item.icon}
@@ -447,12 +470,47 @@ export default function OverviewDashboard({
         </DashboardPanel>
       </section>
 
+      <section>
+        <DashboardPanel
+          title="Budget sotto controllo"
+          subtitle="Quanto spazio resta questo mese"
+        >
+          <div className="grid gap-x-8 gap-y-4 md:grid-cols-2">
+            {model.budgetRows.length ? (
+              model.budgetRows
+                .slice(0, 6)
+                .map((item) => (
+                  <BudgetRow
+                    key={item.name}
+                    item={item}
+                    onClick={() =>
+                      item.categoryId && setSelectedCategoryId(item.categoryId)
+                    }
+                  />
+                ))
+            ) : (
+              <EmptyText text="Imposta almeno un budget nella sezione Sistema." />
+            )}
+          </div>
+        </DashboardPanel>
+
+      </section>
+
+      <InstallmentOverview
+        plans={installmentPlans}
+        transactions={transactions}
+        onDeletePlan={onDeleteInstallmentPlan}
+        onUpdatePlan={onUpdateInstallmentPlan}
+        onLinkTransaction={onLinkInstallmentTransaction}
+        onUnlinkTransaction={onUnlinkInstallmentTransaction}
+      />
+
       <DashboardPanel
         title="Principali sottocategorie"
         subtitle="I dettagli che incidono maggiormente sulle spese del periodo"
       >
         {model.subcategories.length ? (
-          <div className="h-80">
+          <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={model.subcategories.slice(0, 8)}
@@ -553,7 +611,7 @@ export default function OverviewDashboard({
                         rows: item.rows,
                       })
                     }
-                    className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="flex w-full items-center gap-3 rounded-lg p-1.5 text-left transition hover:bg-slate-100 dark:hover:bg-white/5"
                   >
                     <span
                       className="grid h-9 w-9 place-items-center rounded-xl"
@@ -586,7 +644,7 @@ export default function OverviewDashboard({
           subtitle="Le fonti specifiche delle entrate del periodo"
         >
           {model.incomeSubcategories.length ? (
-            <div className="h-80">
+            <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={model.incomeSubcategories.slice(0, 8)}
@@ -632,7 +690,7 @@ export default function OverviewDashboard({
         </DashboardPanel>
       </section>
 
-      <div id="categories" className="scroll-mt-24" />
+      <div id="categories" className="scroll-mt-28" />
       <SpendingChangeDrivers
         transactions={transactions}
         taxonomy={taxonomy}
@@ -696,65 +754,8 @@ export default function OverviewDashboard({
         onEditTransaction={onEditTransaction}
       />
 
-      <div id="signals" className="scroll-mt-24" />
+      <div id="signals" className="scroll-mt-28" />
       <AutomaticInsights model={model} onOpen={setInsightDetail} />
-
-      <section className="grid items-start gap-4 xl:grid-cols-2">
-        <DashboardPanel
-          title="Budget sotto controllo"
-          subtitle="Quanto spazio resta questo mese"
-        >
-          <div className="space-y-4">
-            {model.budgetRows.length ? (
-              model.budgetRows
-                .slice(0, 6)
-                .map((item) => (
-                  <BudgetRow
-                    key={item.name}
-                    item={item}
-                    onClick={() =>
-                      item.categoryId && setSelectedCategoryId(item.categoryId)
-                    }
-                  />
-                ))
-            ) : (
-              <EmptyText text="Imposta almeno un budget nella sezione Sistema." />
-            )}
-          </div>
-        </DashboardPanel>
-
-        <DashboardPanel
-          title="Da tenere d'occhio"
-          subtitle="Segnali utili, senza allarmismi"
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <Insight
-              icon={Inbox}
-              title={`${model.pendingCount} da classificare`}
-              text={`${euro.format(model.pendingValue)} ancora senza categoria`}
-              action={onOpenInbox}
-              actionLabel="Controlla"
-              tone="orange"
-            />
-            <Insight
-              icon={ReceiptText}
-              title={`${model.transactionCount} movimenti`}
-              text={`Media spesa ${euro.format(model.averageExpense)}`}
-              tone="blue"
-            />
-            <Insight
-              icon={CircleDollarSign}
-              title={model.topCategory?.name || "Nessuna categoria"}
-              text={
-                model.topCategory
-                  ? `È il ${model.topCategory.share.toFixed(0)}% delle spese`
-                  : "Classifica i movimenti per iniziare"
-              }
-              tone="emerald"
-            />
-          </div>
-        </DashboardPanel>
-      </section>
 
       <TransactionDrilldown
         detail={insightDetail}
@@ -778,14 +779,6 @@ export default function OverviewDashboard({
         }
         onClose={() => setYearDetail(null)}
         onEdit={onEditTransaction}
-      />
-
-      <MerchantDetail
-        merchant={selectedMerchant}
-        transactions={transactions}
-        range={range}
-        onClose={() => setSelectedMerchant(null)}
-        onEditTransaction={onEditTransaction}
       />
 
       <MerchantDetail
@@ -1014,8 +1007,8 @@ function InstallmentOverview({
 
   if (!plans?.length) {
     return (
-      <section id="installments" className="scroll-mt-24 rounded-[1.75rem] border border-violet-200/70 bg-white/80 p-5 shadow-sm dark:border-violet-500/20 dark:bg-slate-900/80 sm:p-6">
-        <h2 className="text-lg font-black">Rate</h2>
+      <section id="installments" className="scroll-mt-28 rounded-2xl border border-violet-200/70 bg-white p-5 shadow-sm dark:border-violet-500/20 dark:bg-[var(--surface)] sm:p-6">
+        <h2 className="text-lg font-bold">Rate</h2>
         <p className="mt-2 text-sm text-slate-500">Non ci sono ancora piani rateali configurati.</p>
       </section>
     );
@@ -1023,8 +1016,8 @@ function InstallmentOverview({
 
   if (!data.activePlans.length) {
     return (
-      <section id="installments" className="scroll-mt-24 rounded-[1.75rem] border border-emerald-200/70 bg-white/80 p-5 shadow-sm dark:border-emerald-500/20 dark:bg-slate-900/80 sm:p-6">
-        <h2 className="text-lg font-black">Rate</h2>
+      <section id="installments" className="scroll-mt-28 rounded-2xl border border-emerald-200/70 bg-white p-5 shadow-sm dark:border-emerald-500/20 dark:bg-[var(--surface)] sm:p-6">
+        <h2 className="text-lg font-bold">Rate</h2>
         <p className="mt-2 text-sm text-slate-500">Tutti i piani rateali risultano completati.</p>
         <p className="mt-2 text-xs text-slate-400">{data.completedPlansCount} piani completati sono nascosti dalla Home.</p>
       </section>
@@ -1032,7 +1025,7 @@ function InstallmentOverview({
   }
 
   return (
-    <section id="installments" className="grid scroll-mt-24 gap-4 xl:grid-cols-[1.15fr_.85fr]">
+    <section id="installments" className="grid scroll-mt-28 gap-4 xl:grid-cols-[1.15fr_.85fr]">
       <DashboardPanel title="Rate in arrivo" subtitle="Previsione separata dalle spese già sostenute">
         <div className="mb-3 flex items-center justify-between rounded-2xl bg-violet-50 p-4 dark:bg-violet-500/10">
           <span className="text-sm font-bold text-violet-600">Residuo complessivo</span>
@@ -1091,8 +1084,8 @@ function InstallmentOverview({
       <AnimatePresence>
         {selectedMonth?.installments?.length > 0 && (
           <motion.div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/55 p-0 sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={() => setSelectedInstallmentMonth(null)}>
-            <motion.section onMouseDown={(event) => event.stopPropagation()} className="max-h-[88vh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-5 shadow-2xl dark:bg-slate-900 sm:max-w-xl sm:rounded-[2rem]">
-              <div className="flex justify-between"><div><p className="text-xs font-black uppercase text-violet-600">Rate previste</p><h2 className="text-2xl font-black capitalize">{selectedMonth.fullLabel}</h2></div><button onClick={() => setSelectedInstallmentMonth(null)}><X /></button></div>
+            <motion.section onMouseDown={(event) => event.stopPropagation()} className="max-h-[88vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:bg-slate-900 sm:max-w-xl sm:rounded-2xl">
+              <div className="flex justify-between"><div><p className="text-xs font-bold uppercase text-violet-600">Rate previste</p><h2 className="text-2xl font-bold capitalize">{selectedMonth.fullLabel}</h2></div><button onClick={() => setSelectedInstallmentMonth(null)}><X /></button></div>
               <div className="mt-5 space-y-2">{selectedMonth.installments.map((item) => <div key={item.id} className="flex justify-between rounded-2xl bg-slate-50 p-3 dark:bg-slate-800"><span><strong className="block">{item.name}</strong><small>Rata {item.number} di {item.total}</small></span><strong>{euro.format(item.expectedAmount)}</strong></div>)}</div>
             </motion.section>
           </motion.div>
@@ -1102,35 +1095,35 @@ function InstallmentOverview({
       <AnimatePresence>
         {selectedPlan && planDraft && (
           <motion.div className="fixed inset-0 z-[95] flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={() => !savingPlan && setSelectedPlanId(null)}>
-            <motion.section onMouseDown={(event) => event.stopPropagation()} className="max-h-[92vh] w-full overflow-y-auto rounded-t-[2rem] bg-white p-5 shadow-2xl dark:bg-slate-900 sm:max-w-3xl sm:rounded-[2rem] sm:p-6">
-              <div className="flex items-start justify-between"><div><p className="text-xs font-black uppercase text-violet-600">Gestione piano rateale</p><h2 className="text-2xl font-black">{selectedPlan.name}</h2></div><button onClick={() => setSelectedPlanId(null)} className="rounded-xl bg-slate-100 p-2 dark:bg-slate-800"><X /></button></div>
+            <motion.section onMouseDown={(event) => event.stopPropagation()} className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white p-5 shadow-2xl dark:bg-slate-900 sm:max-w-3xl sm:rounded-2xl sm:p-6">
+              <div className="flex items-start justify-between"><div><p className="text-xs font-bold uppercase text-violet-600">Gestione piano rateale</p><h2 className="text-2xl font-bold">{selectedPlan.name}</h2></div><button onClick={() => setSelectedPlanId(null)} className="rounded-xl bg-slate-100 p-2 dark:bg-slate-800"><X /></button></div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 {[["Nome","name","text"],["Totale acquisto","totalAmount","text"],["Numero rate","totalInstallments","number"],["Importo rata previsto","expectedInstallmentAmount","text"],["Prima scadenza","firstDueDate","date"]].map(([label,key,type]) => <label key={key} className="text-sm font-bold">{label}<input type={type} min={key === "totalInstallments" ? 2 : undefined} value={planDraft[key]} onChange={(event) => setPlanDraft({...planDraft,[key]:event.target.value})} className="mt-1 h-11 w-full rounded-xl border bg-white px-3 dark:bg-slate-950" /></label>)}
                 <label className="text-sm font-bold">Frequenza<select value={planDraft.frequencyMonths} onChange={(event) => setPlanDraft({...planDraft,frequencyMonths:event.target.value})} className="mt-1 h-11 w-full rounded-xl border bg-white px-3 dark:bg-slate-950"><option value="1">Mensile</option><option value="2">Ogni 2 mesi</option><option value="3">Trimestrale</option></select></label>
               </div>
-              <button type="button" onClick={() => setPlanDraft({...planDraft,totalInstallments:String(Number(planDraft.totalInstallments)+1)})} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-violet-200 px-3 py-2 text-sm font-black text-violet-600"><Plus size={16}/>Aggiungi una rata prevista</button>
+              <button type="button" onClick={() => setPlanDraft({...planDraft,totalInstallments:String(Number(planDraft.totalInstallments)+1)})} className="mt-3 inline-flex items-center gap-2 rounded-xl border border-violet-200 px-3 py-2 text-sm font-bold text-violet-600"><Plus size={16}/>Aggiungi una rata prevista</button>
               <p className="mt-1 text-xs text-slate-400">Non crea un movimento e non aumenta le spese.</p>
 
-              <h3 className="mt-6 font-black">Rate previste e movimenti registrati</h3>
+              <h3 className="mt-6 font-bold">Rate previste e movimenti registrati</h3>
               <div className="mt-3 space-y-2">
                 {rowsForPlan(selectedPlan).map((row) => (
                   <div key={row.number} className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/55">
-                    <span className={`rounded-full px-2 py-1 text-xs font-black ${row.status === "Pagata" ? "bg-emerald-100 text-emerald-700" : row.status === "Mancante" ? "bg-rose-100 text-rose-700" : "bg-slate-200 text-slate-600"}`}>{row.status}</span>
+                    <span className={`rounded-full px-2 py-1 text-xs font-bold ${row.status === "Pagata" ? "bg-emerald-100 text-emerald-700" : row.status === "Mancante" ? "bg-rose-100 text-rose-700" : "bg-slate-200 text-slate-600"}`}>{row.status}</span>
                     <span className="min-w-0 flex-1"><strong className="block text-sm">Rata {row.number} di {selectedPlan.totalInstallments}</strong><small className="text-slate-400">{new Date(`${row.dueDate}T12:00:00`).toLocaleDateString("it-IT")}</small>{row.transaction && <small className="block">{row.transaction.description} · {euro.format(row.transaction.amount)}</small>}</span>
-                    {row.transaction && <><select value={row.transaction.installment_number} onChange={(event) => onLinkTransaction?.(row.transaction.id,selectedPlan.id,Number(event.target.value))} className="h-9 rounded-lg border bg-white px-2 text-xs dark:bg-slate-950">{Array.from({length:selectedPlan.totalInstallments},(_,index)=><option key={index+1} value={index+1}>Rata {index+1}</option>)}</select><button type="button" onClick={() => onUnlinkTransaction?.(row.transaction.id)} className="text-xs font-black text-rose-600">Scollega</button></>}
+                    {row.transaction && <><select value={row.transaction.installment_number} onChange={(event) => onLinkTransaction?.(row.transaction.id,selectedPlan.id,Number(event.target.value))} className="h-9 rounded-lg border bg-white px-2 text-xs dark:bg-slate-950">{Array.from({length:selectedPlan.totalInstallments},(_,index)=><option key={index+1} value={index+1}>Rata {index+1}</option>)}</select><button type="button" onClick={() => onUnlinkTransaction?.(row.transaction.id)} className="text-xs font-bold text-rose-600">Scollega</button></>}
                   </div>
                 ))}
               </div>
 
               <div className="mt-6 rounded-2xl border border-dashed p-4">
-                <h3 className="font-black">Collega un movimento esistente</h3>
+                <h3 className="font-bold">Collega un movimento esistente</h3>
                 <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_130px_auto]">
                   <select value={linkTransactionId} onChange={(event) => setLinkTransactionId(event.target.value)} className="h-11 rounded-xl border bg-white px-3 dark:bg-slate-950"><option value="">Seleziona movimento</option>{unlinkedExpenses.map((item)=><option key={item.id} value={item.id}>{item.date} · {item.description} · {euro.format(item.amount)}</option>)}</select>
                   <select value={linkInstallmentNumber} onChange={(event) => setLinkInstallmentNumber(event.target.value)} className="h-11 rounded-xl border bg-white px-3 dark:bg-slate-950"><option value="">N. rata</option>{Array.from({length:selectedPlan.totalInstallments},(_,index)=><option key={index+1} value={index+1}>{index+1}</option>)}</select>
-                  <button type="button" onClick={linkExisting} disabled={!linkTransactionId || !linkInstallmentNumber || savingPlan} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 font-black text-white disabled:opacity-40"><Link2 size={16}/>Collega</button>
+                  <button type="button" onClick={linkExisting} disabled={!linkTransactionId || !linkInstallmentNumber || savingPlan} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 font-bold text-white disabled:opacity-40"><Link2 size={16}/>Collega</button>
                 </div>
               </div>
-              <div className="mt-6 grid grid-cols-2 gap-3"><button onClick={() => setSelectedPlanId(null)} className="h-11 rounded-xl border font-black">Chiudi</button><button onClick={savePlan} disabled={savingPlan} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 font-black text-white dark:bg-emerald-400 dark:text-slate-950">{savingPlan ? <LoaderCircle className="animate-spin" size={17}/> : <Check size={17}/>}Salva piano</button></div>
+              <div className="mt-6 grid grid-cols-2 gap-3"><button onClick={() => setSelectedPlanId(null)} className="h-11 rounded-xl border font-bold">Chiudi</button><button onClick={savePlan} disabled={savingPlan} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 font-bold text-white dark:bg-emerald-400 dark:text-slate-950">{savingPlan ? <LoaderCircle className="animate-spin" size={17}/> : <Check size={17}/>}Salva piano</button></div>
             </motion.section>
           </motion.div>
         )}
@@ -1222,7 +1215,7 @@ function CategoryDetail({
         <ArrowLeft size={17} />
         Torna alla panoramica
       </button>
-      <section className="overflow-hidden rounded-[2rem] border border-white/70 bg-white/80 p-6 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
+      <section className="overflow-hidden rounded-2xl border border-black/[0.06] bg-white p-6 shadow-sm dark:border-white/10 dark:bg-[var(--surface)]">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <span
@@ -1232,10 +1225,10 @@ function CategoryDetail({
               {category?.icon || "•"}
             </span>
             <div>
-              <p className="text-xs font-black uppercase tracking-[.16em] text-slate-400">
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-slate-400">
                 Dettaglio categoria
               </p>
-              <h2 className="mt-1 text-3xl font-black text-slate-950 dark:text-white">
+              <h2 className="mt-1 text-3xl font-bold text-slate-950 dark:text-white">
                 {category?.name}
               </h2>
               <p className="mt-1 text-sm text-slate-400">
@@ -1359,7 +1352,7 @@ function CategoryDetail({
                 stroke="#34d399"
                 fill="#34d399"
                 fillOpacity={0.14}
-                strokeWidth={3}
+                strokeWidth={2}
               />
               {compareRange && (
                 <Area
@@ -1438,8 +1431,7 @@ function MetricCard({
   change,
   compareValue,
   kind,
-  description,
-  explanation,
+  hint,
   icon: Icon,
   tone,
   percent,
@@ -1447,56 +1439,84 @@ function MetricCard({
   const colors = {
     emerald: "bg-emerald-400/12 text-emerald-600 dark:text-emerald-300",
     rose: "bg-rose-400/12 text-rose-600 dark:text-rose-300",
-    blue: "bg-blue-400/12 text-blue-600 dark:text-blue-300",
+    blue: "bg-sky-400/12 text-sky-600 dark:text-sky-300",
     violet: "bg-violet-400/12 text-violet-600 dark:text-violet-300",
   };
+  const hasChange = change != null && Number.isFinite(change) && kind;
+  const isFlat = hasChange && Math.round(change) === 0;
   const increased = change > 0;
   const isGood = kind === "expense" ? !increased : increased;
-  const direction = increased ? "in più" : "in meno";
-  const subject = kind === "expense" ? "spese" : "entrate";
-  const difference = compareValue == null ? null : value - compareValue;
   const DirectionIcon = increased ? TrendingUp : TrendingDown;
+  const difference = compareValue == null ? null : value - compareValue;
 
   return (
-    <div className="rounded-[1.6rem] border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
-      <div className={`inline-flex rounded-xl p-2.5 ${colors[tone]}`}>
-        <Icon size={19} />
+    <div className="rounded-2xl border border-black/[0.06] bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[var(--surface)]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[0.8rem] font-medium text-slate-500 dark:text-slate-400">
+          {title}
+        </p>
+        <span className={`grid h-7 w-7 place-items-center rounded-lg ${colors[tone]}`}>
+          <Icon size={15} />
+        </span>
       </div>
-      <p className="mt-4 text-sm font-semibold text-slate-500 dark:text-slate-400">
-        {title}
-      </p>
-      <strong className="mt-1 block text-2xl font-black tracking-tight text-slate-950 dark:text-white">
+      <strong className="mt-2 block text-[1.65rem] font-semibold leading-none tracking-tight text-slate-950 tabular-nums dark:text-white">
         {percent ? `${value.toFixed(1)}%` : euro.format(value)}
       </strong>
-      {description && (
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">
-          {description}
-        </p>
-      )}
-      {change != null && Number.isFinite(change) && kind && (
-        <div
-          className={`mt-3 rounded-xl px-3 py-2 text-xs ${isGood ? "bg-emerald-400/10 text-emerald-600 dark:text-emerald-300" : "bg-rose-400/10 text-rose-600 dark:text-rose-300"}`}
-        >
-          <strong className="flex items-center gap-1.5">
-            <DirectionIcon size={14} /> {Math.abs(change).toFixed(0)}% di{" "}
-            {subject} {direction}
-          </strong>
-          {difference != null && (
-            <span className="mt-1 block opacity-80">
-              {euro.format(Math.abs(difference))} {direction} rispetto al
-              confronto
-            </span>
-          )}
-        </div>
-      )}
-      {explanation && (
-        <p className="mt-3 text-xs font-semibold leading-relaxed text-slate-500 dark:text-slate-300">
-          {explanation}
-        </p>
-      )}
+      <div className="mt-2.5 min-h-[1.25rem] text-xs">
+        {isFlat ? (
+          <span className="text-slate-400">Invariato rispetto al confronto</span>
+        ) : hasChange ? (
+          <span
+            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold ${
+              isGood
+                ? "bg-emerald-400/12 text-emerald-600 dark:text-emerald-300"
+                : "bg-rose-400/12 text-rose-600 dark:text-rose-300"
+            }`}
+            title={
+              difference != null
+                ? `${euro.format(Math.abs(difference))} ${increased ? "in più" : "in meno"} rispetto al confronto`
+                : undefined
+            }
+          >
+            <DirectionIcon size={12} />
+            {Math.abs(change).toFixed(0)}%
+            {difference != null && (
+              <span className="font-normal opacity-80">
+                · {euro.format(Math.abs(difference))}
+              </span>
+            )}
+          </span>
+        ) : (
+          hint && <span className="text-slate-400">{hint}</span>
+        )}
+      </div>
     </div>
   );
 }
+
+function MiniStat({ label, value, hint, onClick, tone }) {
+  const Wrapper = onClick ? "button" : "div";
+  return (
+    <Wrapper
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={`rounded-xl border px-3.5 py-2.5 text-left ${
+        tone === "amber"
+          ? "border-amber-400/30 bg-amber-400/10"
+          : "border-black/[0.06] bg-white dark:border-white/10 dark:bg-[var(--surface)]"
+      } ${onClick ? "transition hover:border-amber-400/60" : ""}`}
+    >
+      <p className="text-[0.72rem] font-medium text-slate-500 dark:text-slate-400">
+        {label}
+      </p>
+      <p className="mt-0.5 truncate text-base font-semibold tabular-nums text-slate-950 dark:text-white">
+        {value}
+      </p>
+      <p className="truncate text-[0.7rem] text-slate-400">{hint}</p>
+    </Wrapper>
+  );
+}
+
 function LegendItem({ color, label, dashed = false }) {
   return (
     <span className="inline-flex items-center gap-2 font-semibold text-slate-600 dark:text-slate-300">
@@ -1521,13 +1541,13 @@ function LegendItem({ color, label, dashed = false }) {
   );
 }
 
-function DashboardPanel({ title, subtitle, children }) {
+function DashboardPanel({ title, subtitle, children, className = "" }) {
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80 sm:p-6">
-      <h2 className="text-lg font-black text-slate-950 dark:text-white">
+    <section className={`${className} rounded-2xl border border-black/[0.06] bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[var(--surface)] sm:p-5`}>
+      <h2 className="text-[0.95rem] font-semibold text-slate-950 dark:text-white">
         {title}
       </h2>
-      <p className="mb-5 mt-1 text-sm text-slate-400">{subtitle}</p>
+      <p className="mb-4 mt-0.5 text-xs text-slate-400">{subtitle}</p>
       {children}
     </section>
   );
@@ -1556,37 +1576,6 @@ function BudgetRow({ item, onClick }) {
         />
       </div>
     </button>
-  );
-}
-function Insight({ icon: Icon, title, text, action, actionLabel, tone }) {
-  const colors = {
-    orange: "bg-orange-400/12 text-orange-500",
-    blue: "bg-blue-400/12 text-blue-500",
-    emerald: "bg-emerald-400/12 text-emerald-500",
-  };
-  return (
-    <div className="flex items-center gap-3 rounded-2xl bg-slate-50/70 p-4 dark:bg-slate-800/45">
-      <span
-        className={`grid h-11 w-11 place-items-center rounded-xl ${colors[tone]}`}
-      >
-        <Icon size={20} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <strong className="block text-sm text-slate-950 dark:text-white">
-          {title}
-        </strong>
-        <span className="text-xs text-slate-400">{text}</span>
-      </span>
-      {action && (
-        <button
-          type="button"
-          onClick={action}
-          className="text-xs font-black text-orange-500"
-        >
-          {actionLabel}
-        </button>
-      )}
-    </div>
   );
 }
 function EmptyText({ text }) {
@@ -1945,9 +1934,4 @@ function sum(rows) {
 function change(current, previous) {
   if (!previous) return null;
   return ((current - previous) / previous) * 100;
-}
-function shiftMonth(key, amount) {
-  const date = new Date(`${key}-01T12:00:00`);
-  date.setMonth(date.getMonth() + amount);
-  return date.toISOString().slice(0, 7);
 }

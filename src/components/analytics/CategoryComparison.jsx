@@ -70,8 +70,8 @@ export default function CategoryComparison({
   if (!compareRange || data.length === 0) return null;
 
   return (
-    <section className="rounded-[1.75rem] border border-white/70 bg-white/80 p-5 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80 sm:p-6">
-      <h2 className="text-lg font-black text-slate-950 dark:text-white">
+    <section className="rounded-2xl border border-black/[0.06] bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[var(--surface)] sm:p-6">
+      <h2 className="text-lg font-bold text-slate-950 dark:text-white">
         Categorie a confronto
       </h2>
       <p className="mt-1 text-sm text-slate-400">

@@ -1,5 +1,5 @@
 const items = [
-  ["overview", "Panoramica"],
+  ["overview", "Riepilogo"],
   ["installments", "Rate"],
   ["categories", "Categorie"],
   ["habits", "Abitudini"],

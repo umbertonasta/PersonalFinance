@@ -63,7 +63,7 @@ export default function SimilarClassificationCheck({
       onMouseDown={onCancel}
     >
       <section
-        className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-[2rem] border border-amber-200 bg-white p-5 shadow-2xl shadow-black/30 dark:border-amber-500/20 dark:bg-slate-900 sm:max-h-[88vh] sm:rounded-[2rem] sm:p-6"
+        className="max-h-[92dvh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl border border-amber-200 bg-white p-5 shadow-2xl shadow-black/30 dark:border-amber-500/20 dark:bg-slate-900 sm:max-h-[88vh] sm:rounded-2xl sm:p-6"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -72,10 +72,10 @@ export default function SimilarClassificationCheck({
               <AlertTriangle size={21} />
             </span>
             <div>
-              <p className="text-xs font-black uppercase tracking-[.16em] text-amber-600">
+              <p className="text-xs font-bold uppercase tracking-[.16em] text-amber-600">
                 Controllo coerenza
               </p>
-              <h2 className="mt-1 text-xl font-black text-slate-950 dark:text-white">
+              <h2 className="mt-1 text-xl font-bold text-slate-950 dark:text-white">
                 Esistono movimenti simili classificati diversamente
               </h2>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">

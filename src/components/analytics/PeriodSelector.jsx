@@ -16,32 +16,32 @@ export default function PeriodSelector({
   const today = todayIso();
 
   return (
-    <section className="rounded-[1.6rem] border border-white/70 bg-white/80 p-4 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80">
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-blue-600 dark:text-emerald-400">
-            <CalendarDays size={15} /> Periodo analizzato
+    <section className="rounded-2xl border border-black/[0.06] bg-white p-3 shadow-sm dark:border-white/10 dark:bg-[var(--surface)]">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-slate-400">
+            <CalendarDays size={13} /> Periodo analizzato
           </div>
-          <h2 className="mt-2 text-xl font-black capitalize text-slate-950 dark:text-white">
+          <h2 className="mt-0.5 truncate text-base font-semibold capitalize text-slate-950 dark:text-white">
             {range.label}
+            {comparisonRange && (
+              <span className="ml-2 text-xs font-normal normal-case text-slate-400">
+                vs {comparisonRange.label}
+              </span>
+            )}
           </h2>
-          <p className="mt-1 text-xs text-slate-400">
-            Tutti i numeri e i grafici seguono questo intervallo.
-          </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:min-w-[620px]">
+        <div className="grid gap-2 sm:grid-cols-2 lg:w-[30rem]">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-slate-500 dark:text-slate-400">
-              Intervallo
-            </span>
+            <span className="sr-only">Intervallo</span>
             <select
               key={`period-${preset}`}
               name="analysis-period"
               autoComplete="off"
               value={preset}
               onChange={(event) => onPresetChange(event.target.value)}
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-950 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[0.82rem] font-medium text-slate-950 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             >
               {PERIOD_PRESETS.map((option) => (
                 <option key={option.id} value={option.id}>
@@ -52,25 +52,26 @@ export default function PeriodSelector({
           </label>
 
           <label className="block">
-            <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
-              <GitCompareArrows size={14} /> Confronto
-            </span>
-            <select
-              key={`comparison-${comparison}-${preset}`}
-              name="analysis-comparison"
-              autoComplete="off"
-              value={comparison}
-              onChange={(event) => onComparisonChange(event.target.value)}
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-950 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            >
-              {COMPARISON_OPTIONS.filter(
-                (option) => option.id !== "preset:all",
-              ).map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
+            <span className="sr-only">Confronto</span>
+            <div className="flex items-center gap-1.5">
+              <GitCompareArrows size={14} className="shrink-0 text-slate-400" />
+              <select
+                key={`comparison-${comparison}-${preset}`}
+                name="analysis-comparison"
+                autoComplete="off"
+                value={comparison}
+                onChange={(event) => onComparisonChange(event.target.value)}
+                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[0.82rem] font-medium text-slate-950 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              >
+                {COMPARISON_OPTIONS.filter(
+                  (option) => option.id !== "preset:all",
+                ).map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </label>
         </div>
       </div>
@@ -95,7 +96,7 @@ export default function PeriodSelector({
                   start: event.target.value,
                 })
               }
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </label>
           <label className="block">
@@ -110,7 +111,7 @@ export default function PeriodSelector({
               onChange={(event) =>
                 onCustomRangeChange({ ...customRange, end: event.target.value })
               }
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </label>
         </div>
@@ -136,7 +137,7 @@ export default function PeriodSelector({
                   start: event.target.value,
                 })
               }
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </label>
           <label className="block">
@@ -154,18 +155,12 @@ export default function PeriodSelector({
                   end: event.target.value,
                 })
               }
-              className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-950 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </label>
         </div>
       )}
 
-      {comparisonRange && (
-        <p className="mt-3 text-xs font-semibold text-slate-400">
-          Intervallo di confronto:{" "}
-          <span className="capitalize">{comparisonRange.label}</span>
-        </p>
-      )}
     </section>
   );
 }

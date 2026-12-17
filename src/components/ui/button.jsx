@@ -14,7 +14,7 @@ export function Button({
     default:
       "bg-slate-950 text-white shadow-sm shadow-slate-950/15 hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-lg dark:bg-emerald-400 dark:text-slate-950 dark:shadow-emerald-500/15 dark:hover:bg-emerald-300",
     outline:
-      "border border-slate-200 bg-white/80 text-slate-800 shadow-sm backdrop-blur hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-900/75 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800",
+      "border border-slate-200 bg-white text-slate-800 shadow-sm backdrop-blur hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white dark:border-slate-700 dark:bg-slate-900/75 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-800",
     ghost:
       "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white",
     danger:

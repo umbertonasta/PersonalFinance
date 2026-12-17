@@ -61,10 +61,10 @@ export default function SmallExpenses({
       onClick={() =>
         onOpen({ title: `Spese sotto ${threshold} €`, rows: model.rows })
       }
-      className="w-full rounded-[1.75rem] border border-white/70 bg-white/80 p-5 text-left shadow-sm dark:border-white/10 dark:bg-slate-900/80 sm:p-6"
+      className="w-full rounded-2xl border border-black/[0.06] bg-white p-5 text-left shadow-sm dark:border-white/10 dark:bg-[var(--surface)] sm:p-6"
     >
       <Coins />
-      <h3 className="mt-4 text-lg font-black">Piccole spese frequenti</h3>
+      <h3 className="mt-4 text-lg font-bold">Piccole spese frequenti</h3>
       <p className="text-sm text-slate-400">
         Operazioni inferiori a {threshold} € raggruppate per sottocategoria
       </p>

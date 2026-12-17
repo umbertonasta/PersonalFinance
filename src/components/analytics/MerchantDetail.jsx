@@ -79,15 +79,15 @@ export default function MerchantDetail({
       onMouseDown={onClose}
     >
       <section
-        className="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-t-[2rem] bg-white p-6 dark:bg-slate-900 sm:rounded-[2rem]"
+        className="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-t-2xl bg-white p-6 dark:bg-slate-900 sm:rounded-2xl"
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-black uppercase tracking-[.16em] text-blue-600 dark:text-emerald-400">
+            <p className="text-xs font-bold uppercase tracking-[.16em] text-blue-600 dark:text-emerald-400">
               Analisi sottocategoria
             </p>
-            <h2 className="mt-2 text-3xl font-black">{subcategory.name}</h2>
+            <h2 className="mt-2 text-3xl font-bold">{subcategory.name}</h2>
             <p className="mt-1 text-sm text-slate-400">
               {subcategory.categoryName}
             </p>
@@ -125,7 +125,7 @@ export default function MerchantDetail({
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <h3 className="mt-6 font-black">Microcategorie</h3>
+        <h3 className="mt-6 font-bold">Microcategorie</h3>
         <div className="mt-2 space-y-2">
           {microcategories.map((item) => (
             <div
@@ -137,7 +137,7 @@ export default function MerchantDetail({
             </div>
           ))}
         </div>
-        <h3 className="mt-6 font-black">Movimenti</h3>
+        <h3 className="mt-6 font-bold">Movimenti</h3>
         <div className="mt-2 space-y-2">
           {[...rows]
             .sort((a, b) => b.date.localeCompare(a.date))
