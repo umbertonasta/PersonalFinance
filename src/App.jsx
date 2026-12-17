@@ -49,6 +49,7 @@ const TaxonomyManager = lazy(() => import("@/components/taxonomy/TaxonomyManager
 import { loadTaxonomy } from "@/lib/taxonomyDb";
 import BudgetEditor from "@/components/BudgetEditor";
 const TransactionDetailsEditor = lazy(() => import("@/components/transactions/TransactionDetailsEditor"));
+const UnifyImport = lazy(() => import("@/components/taxonomy/UnifyImport"));
 const MovementsView = lazy(() => import("@/components/movements/MovementsView"));
 const OverviewDashboard = lazy(() => import("@/components/dashboard/OverviewDashboard"));
 
@@ -1314,6 +1315,16 @@ function App() {
                 }}
               />
               </Suspense>
+            </div>
+            <div className="lg:col-span-3">
+              <Panel
+                title="Unifica microcategorie"
+                subtitle="Applica un file di proposte con anteprima e file di annullamento"
+              >
+                <Suspense fallback={<LazyFallback />}>
+                  <UnifyImport transactions={transactions} onApplied={refreshCloudData} />
+                </Suspense>
+              </Panel>
             </div>
             <div className="lg:col-span-3">
               <Panel
