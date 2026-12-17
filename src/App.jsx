@@ -1,8 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ArrowDownRight,
-  ArrowUpRight,
   BarChart3,
   Building2,
   Check,
@@ -23,25 +21,11 @@ import {
   Search,
   Settings2,
   ShieldCheck,
-  Sparkles,
-  Target,
   Trash2,
   Upload,
   Wallet,
   X,
 } from "lucide-react";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +36,7 @@ import {
   deleteTransaction,
   deleteMerchantRule,
   loadFinanceData,
+  saveBudgets,
   setTransactionTags,
   updateMerchantRule,
   updateTransaction,
@@ -60,41 +45,24 @@ import {
   unlinkTransactionFromInstallment,
   upsertMerchantRule,
 } from "@/lib/financeDb";
-import CsvImporter from "@/components/CsvImporter";
+const CsvImporter = lazy(() => import("@/components/CsvImporter"));
 import { importCsvTransactions } from "@/lib/csvFinanceDb";
-import TaxonomyManager from "@/components/taxonomy/TaxonomyManager";
+const TaxonomyManager = lazy(() => import("@/components/taxonomy/TaxonomyManager"));
 import { loadTaxonomy } from "@/lib/taxonomyDb";
-import TransactionDetailsEditor from "@/components/transactions/TransactionDetailsEditor";
-import OverviewDashboard from "@/components/dashboard/OverviewDashboard";
-
-/*
-  ARCHITETTURA PRONTA PER SUPABASE E OPEN BANKING
-  ------------------------------------------------
-  Oggi l'app usa localStorage. Quando creerai Supabase, sostituiremo le funzioni
-  di storageAdapter con query Supabase mantenendo invariata la UI.
-
-  Tabelle previste:
-  profiles: id, display_name, created_at
-  accounts: id, user_id, name, institution, type, currency, external_id, status, last_sync_at
-  transactions: id, user_id, account_id, type, amount, date, description,
-    raw_description, normalized_merchant, category, suggested_category,
-    confidence, review_status, source, external_id, bank_status, recurring, created_at
-  merchant_rules: id, user_id, pattern, normalized_merchant, category, active
-  budgets: id, user_id, category, monthly_limit
-  sync_runs: id, user_id, account_id, provider, status, imported_count, started_at, ended_at
-
-  Flusso futuro:
-  Banca -> provider Open Banking -> funzione server sicura -> Supabase -> questa app.
-  Mai inserire service_role key o segreti del provider nel frontend/repository.
-*/
+import BudgetEditor from "@/components/BudgetEditor";
+const TransactionDetailsEditor = lazy(() => import("@/components/transactions/TransactionDetailsEditor"));
+const OverviewDashboard = lazy(() => import("@/components/dashboard/OverviewDashboard"));
 
 const euro = new Intl.NumberFormat("it-IT", {
   style: "currency",
   currency: "EUR",
 });
-const now = new Date();
-const currentMonth = now.toISOString().slice(0, 7);
-const today = () => new Date().toISOString().slice(0, 10);
+const pad2 = (n) => String(n).padStart(2, "0");
+// Data/mese nel fuso orario locale (toISOString usa UTC e sbaglia giorno dopo mezzanotte).
+const localDateKey = (d = new Date()) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const currentMonth = localDateKey().slice(0, 7);
+const today = () => localDateKey();
 const monthKey = (d) => d.slice(0, 7);
 const labelMonth = (key) =>
   new Date(`${key}-01T12:00:00`).toLocaleDateString("it-IT", {
@@ -104,10 +72,8 @@ const labelMonth = (key) =>
 const shiftMonth = (key, n) => {
   const d = new Date(`${key}-01T12:00:00`);
   d.setMonth(d.getMonth() + n);
-  return d.toISOString().slice(0, 7);
+  return localDateKey(d).slice(0, 7);
 };
-const uid = () =>
-  globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
 
 const CATEGORIES = [
   { name: "Casa", icon: "🏠", color: "#8b5cf6" },
@@ -135,94 +101,6 @@ function needsClassification(transaction) {
     (transaction.review_status !== "verified" || !transaction.category_id)
   );
 }
-
-const seed = [
-  {
-    id: "d1",
-    type: "income",
-    amount: 1650,
-    date: `${currentMonth}-02`,
-    description: "Stipendio",
-    raw_description: "BONIFICO STIPENDIO",
-    normalized_merchant: "Datore di lavoro",
-    category: "Stipendio",
-    suggested_category: null,
-    confidence: 1,
-    review_status: "verified",
-    source: "manual",
-    external_id: null,
-    bank_status: "booked",
-    recurring: true,
-  },
-  {
-    id: "d2",
-    type: "expense",
-    amount: 42.5,
-    date: `${currentMonth}-05`,
-    description: "Spesa settimanale",
-    raw_description: "ESSELUNGA 0041 VARESE",
-    normalized_merchant: "Esselunga",
-    category: "Alimentari",
-    suggested_category: null,
-    confidence: 1,
-    review_status: "verified",
-    source: "bank",
-    external_id: "demo-bank-1",
-    bank_status: "booked",
-    recurring: false,
-  },
-  {
-    id: "d3",
-    type: "expense",
-    amount: 19.99,
-    date: `${currentMonth}-08`,
-    description: "Netflix",
-    raw_description: "NETFLIX.COM 866-579-7172",
-    normalized_merchant: "Netflix",
-    category: "Abbonamenti",
-    suggested_category: null,
-    confidence: 1,
-    review_status: "verified",
-    source: "bank",
-    external_id: "demo-bank-2",
-    bank_status: "booked",
-    recurring: true,
-  },
-  {
-    id: "d4",
-    type: "expense",
-    amount: 18.5,
-    date: `${currentMonth}-12`,
-    description: "POS 847291 VARESE",
-    raw_description: "PAGAMENTO POS 847291 VARESE",
-    normalized_merchant: "",
-    category: null,
-    suggested_category: null,
-    confidence: 0.12,
-    review_status: "unclassified",
-    source: "bank",
-    external_id: "demo-bank-3",
-    bank_status: "booked",
-    recurring: false,
-  },
-  {
-    id: "d5",
-    type: "expense",
-    amount: 27,
-    date: `${currentMonth}-14`,
-    description: "Amazon",
-    raw_description: "AMZN MKTP IT*4H9L2",
-    normalized_merchant: "Amazon",
-    category: null,
-    suggested_category: "Shopping",
-    confidence: 0.64,
-    review_status: "needs_review",
-    source: "bank",
-    external_id: "demo-bank-4",
-    bank_status: "booked",
-    recurring: false,
-  },
-];
 
 const demoImports = [
   {
@@ -256,20 +134,6 @@ const demoImports = [
     bank_status: "pending",
   },
 ];
-
-const storageAdapter = {
-  async load() {
-    try {
-      return JSON.parse(localStorage.getItem("finanze-v2")) || null;
-    } catch {
-      return null;
-    }
-  },
-  async save(data) {
-    localStorage.setItem("finanze-v2", JSON.stringify(data));
-  },
-  // Futuro: load/save chiameranno Supabase con session.user.id e Row Level Security.
-};
 
 function extractMerchantPattern(rawDescription) {
   return String(rawDescription || "")
@@ -412,7 +276,63 @@ function classify(raw, rules) {
   };
 }
 
+function LazyFallback() {
+  return (
+    <div className="grid min-h-[30vh] place-items-center" role="status" aria-label="Caricamento">
+      <RefreshCw className="animate-spin text-slate-400" />
+    </div>
+  );
+}
+
 function Modal({ open, onClose, children, wide = false }) {
+  const panelRef = useRef(null);
+  // onClose è quasi sempre una funzione inline: lo teniamo in un ref così l'effetto
+  // (focus iniziale) parte solo all'apertura e non ad ogni render.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const previouslyFocused = document.activeElement;
+    const panel = panelRef.current;
+    const focusables = () =>
+      panel
+        ? [
+            ...panel.querySelectorAll(
+              'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          ]
+        : [];
+    (focusables()[0] || panel)?.focus();
+
+    function onKeyDown(event) {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onCloseRef.current?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
+    };
+  }, [open]);
+
   return (
     <AnimatePresence>
       {open && (
@@ -424,10 +344,14 @@ function Modal({ open, onClose, children, wide = false }) {
           onMouseDown={onClose}
         >
           <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
             initial={{ y: 40, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 30, opacity: 0 }}
-            className={`max-h-[92vh] w-full overflow-auto rounded-t-[2rem] border border-slate-200 bg-white p-6 text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:rounded-[2rem] ${wide ? "max-w-3xl" : "max-w-xl"}`}
+            className={`max-h-[92vh] w-full overflow-auto rounded-t-[2rem] border border-slate-200 bg-white p-6 text-slate-950 shadow-2xl outline-none dark:border-white/10 dark:bg-slate-900 dark:text-slate-100 sm:rounded-[2rem] ${wide ? "max-w-3xl" : "max-w-xl"}`}
             onMouseDown={(e) => e.stopPropagation()}
           >
             {children}
@@ -449,35 +373,12 @@ function App() {
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [toast, setToast] = useState(null);
   const [ready, setReady] = useState(false);
-  const [transactions, setTransactions] = useState(seed);
+  const [loadError, setLoadError] = useState(null);
+  const hasLoadedOnce = useRef(false);
+  const [transactions, setTransactions] = useState([]);
   const [installmentPlans, setInstallmentPlans] = useState([]);
-  const [rules, setRules] = useState([
-    {
-      id: "r1",
-      pattern: "ESSELUNGA",
-      normalized_merchant: "Esselunga",
-      category: "Alimentari",
-      active: true,
-    },
-    {
-      id: "r2",
-      pattern: "NETFLIX",
-      normalized_merchant: "Netflix",
-      category: "Abbonamenti",
-      active: true,
-    },
-  ]);
-  const [accounts, setAccounts] = useState([
-    {
-      id: "a1",
-      name: "Conto principale",
-      institution: "Banca demo",
-      type: "current",
-      currency: "EUR",
-      status: "demo",
-      last_sync_at: null,
-    },
-  ]);
+  const [rules, setRules] = useState([]);
+  const [accounts, setAccounts] = useState([]);
   const [showAllRules, setShowAllRules] = useState(false);
   const [editingRule, setEditingRule] = useState(null);
   const [savingRule, setSavingRule] = useState(false);
@@ -486,12 +387,7 @@ function App() {
     subcategories: [],
     microcategories: [],
   });
-  const [budgets, setBudgets] = useState({
-    Alimentari: 200,
-    Trasporti: 100,
-    "Tempo libero": 180,
-    Shopping: 120,
-  });
+  const [budgets, setBudgets] = useState({});
   const [month, setMonth] = useState(currentMonth);
   const [tab, setTab] = useState("dashboard");
   const [txModal, setTxModal] = useState(false);
@@ -521,6 +417,8 @@ function App() {
       setBudgets(cloudData.budgets);
       setInstallmentPlans(cloudData.installmentPlans || []);
       if (cloudData.accounts.length > 0) setAccounts(cloudData.accounts);
+      hasLoadedOnce.current = true;
+      setLoadError(null);
       setDatabaseStatus("connected");
       setDatabaseMessage(
         `Database collegato. Transazioni cloud trovate: ${cloudData.transactions.length}`,
@@ -531,6 +429,10 @@ function App() {
       console.error("Errore durante il caricamento cloud:", error);
       setDatabaseStatus("error");
       setDatabaseMessage(error.message || "Errore di connessione");
+      // Al primo caricamento non mostriamo un'app vuota/finta: schermata di errore con "Riprova".
+      if (!hasLoadedOnce.current) {
+        setLoadError(error.message || "Errore di connessione");
+      }
       setToast({
         type: "error",
         message: error.message || "Caricamento non riuscito",
@@ -559,62 +461,7 @@ function App() {
     () => transactions.filter((t) => monthKey(t.date) === month),
     [transactions, month],
   );
-  const income = monthTx
-    .filter((t) => t.type === "income")
-    .reduce((s, t) => s + Number(t.amount), 0);
-  const expenses = monthTx
-    .filter((t) => t.type === "expense")
-    .reduce((s, t) => s + Number(t.amount), 0);
-  const balance = income - expenses;
   const pending = transactions.filter(needsClassification);
-  const monthPending = monthTx.filter(needsClassification);
-  const verifiedExpenses = monthTx.filter(
-    (t) => t.type === "expense" && t.category,
-  );
-  const categoryData = useMemo(
-    () =>
-      Object.entries(
-        verifiedExpenses.reduce((a, t) => {
-          a[t.category] = (a[t.category] || 0) + Number(t.amount);
-          return a;
-        }, {}),
-      )
-        .map(([name, value]) => ({ name, value, ...cat(name) }))
-        .concat(
-          monthPending.length
-            ? [
-                {
-                  name: "Da classificare",
-                  value: monthPending.reduce((s, t) => s + Number(t.amount), 0),
-                  color: "#f97316",
-                  icon: "❓",
-                },
-              ]
-            : [],
-        )
-        .sort((a, b) => b.value - a.value),
-    [monthTx],
-  );
-  const trend = useMemo(
-    () =>
-      Array.from({ length: 6 }, (_, i) => shiftMonth(month, i - 5)).map(
-        (key) => {
-          const rows = transactions.filter((t) => monthKey(t.date) === key);
-          return {
-            name: new Date(`${key}-01`).toLocaleDateString("it-IT", {
-              month: "short",
-            }),
-            Entrate: rows
-              .filter((t) => t.type === "income")
-              .reduce((s, t) => s + Number(t.amount), 0),
-            Spese: rows
-              .filter((t) => t.type === "expense")
-              .reduce((s, t) => s + Number(t.amount), 0),
-          };
-        },
-      ),
-    [transactions, month],
-  );
   const filtered = monthTx
     .filter((t) =>
       `${t.description} ${t.raw_description || ""} ${t.category || ""}`
@@ -649,111 +496,6 @@ function App() {
       recurring: Boolean(transaction.recurring),
     });
     setTxModal(true);
-  }
-
-  async function saveManual() {
-    const amount = Number(String(form.amount).replace(",", "."));
-    if (!amount || amount <= 0 || !form.date || !form.description.trim()) {
-      setToast({
-        type: "error",
-        message: "Compila importo, descrizione e data",
-      });
-      return;
-    }
-    setSavingMovement(true);
-    try {
-      if (editingId) {
-        const updated = await updateTransaction(editingId, {
-          type: form.type,
-          amount,
-          date: form.date,
-          description: form.description.trim(),
-          normalized_merchant: form.description.trim(),
-          category: form.category,
-          recurring: form.recurring,
-        });
-        setTransactions((previous) =>
-          previous.map((item) => (item.id === updated.id ? updated : item)),
-        );
-        setToast({ type: "success", message: "Movimento modificato" });
-      } else {
-        const created = await createTransaction({
-          ...form,
-          amount,
-          description: form.description.trim(),
-          raw_description: form.description.trim(),
-          normalized_merchant: form.description.trim(),
-          review_status: "verified",
-          suggested_category: null,
-          confidence: 1,
-          source: "manual",
-          external_id: null,
-          bank_status: "booked",
-        });
-        setTransactions((previous) => [created, ...previous]);
-        setToast({ type: "success", message: "Movimento aggiunto" });
-      }
-      setTxModal(false);
-      setEditingId(null);
-    } catch (error) {
-      setToast({
-        type: "error",
-        message: error.message || "Salvataggio non riuscito",
-      });
-    } finally {
-      setSavingMovement(false);
-    }
-  }
-
-  async function assignCategory(transaction, category, remember, merchantName) {
-    const readableMerchant = merchantName.trim();
-    const recognitionPattern = extractMerchantPattern(
-      transaction.raw_description || transaction.description,
-    );
-    try {
-      const updated = await updateTransaction(transaction.id, {
-        description: readableMerchant || transaction.description,
-        normalized_merchant:
-          readableMerchant || transaction.normalized_merchant,
-        category,
-        suggested_category: null,
-        confidence: 1,
-        review_status: "verified",
-      });
-      setTransactions((previous) =>
-        previous.map((item) => (item.id === updated.id ? updated : item)),
-      );
-      if (
-        remember &&
-        readableMerchant.length >= 3 &&
-        recognitionPattern.length >= 3
-      ) {
-        const savedRule = await upsertMerchantRule({
-          pattern: recognitionPattern,
-          normalized_merchant: readableMerchant,
-          category,
-          active: true,
-        });
-        setRules((previous) =>
-          previous.some(
-            (rule) => rule.pattern.toUpperCase() === recognitionPattern,
-          )
-            ? previous.map((rule) =>
-                rule.pattern.toUpperCase() === recognitionPattern
-                  ? savedRule
-                  : rule,
-              )
-            : [...previous, savedRule],
-        );
-      }
-      setReviewItem(null);
-      setToast({ type: "success", message: "Transazione classificata" });
-    } catch (error) {
-      setToast({
-        type: "error",
-        message: error.message || "Classificazione non riuscita",
-      });
-    }
   }
 
   async function syncDemo() {
@@ -1278,6 +1020,28 @@ function App() {
         <RefreshCw className="animate-spin" />
       </div>
     );
+  if (loadError)
+    return (
+      <div className="grid min-h-screen place-items-center bg-slate-950 p-6 text-white">
+        <div className="max-w-md text-center">
+          <h1 className="text-xl font-semibold">Non riesco a caricare i tuoi dati</h1>
+          <p className="mt-3 text-sm text-slate-300">
+            I dati non sono stati toccati: è solo il caricamento che non è riuscito.
+          </p>
+          <p className="mt-2 break-words text-xs text-slate-500">{loadError}</p>
+          <Button
+            className="mt-6 h-11 rounded-xl"
+            disabled={refreshing}
+            onClick={() => {
+              setReady(false);
+              refreshCloudData();
+            }}
+          >
+            {refreshing ? "Riprovo..." : "Riprova"}
+          </Button>
+        </div>
+      </div>
+    );
   return (
     <div className="h-[100dvh] w-full max-w-full overflow-hidden bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12)_0,_transparent_28%),radial-gradient(circle_at_top_right,_rgba(16,185,129,0.10)_0,_transparent_24%),linear-gradient(to_bottom,_#f8fafc,_#eef2f7)] text-slate-950 transition-colors duration-300 dark:bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.16)_0,_transparent_28%),radial-gradient(circle_at_top_right,_rgba(52,211,153,0.11)_0,_transparent_25%),linear-gradient(to_bottom,_#070b14,_#0b1220)] dark:text-slate-100">
       <div className="mx-auto h-full w-full min-w-0 max-w-7xl overflow-x-hidden overflow-y-auto px-3 pb-28 pt-4 [overscroll-behavior-y:contain] sm:px-6 sm:pb-6 sm:pt-5">
@@ -1374,6 +1138,7 @@ function App() {
         </div>
 
         {tab === "dashboard" && (
+          <Suspense fallback={<LazyFallback />}>
           <OverviewDashboard
             transactions={transactions}
             budgets={budgets}
@@ -1386,6 +1151,7 @@ function App() {
             onLinkInstallmentTransaction={handleLinkInstallmentTransaction}
             onUnlinkInstallmentTransaction={handleUnlinkInstallmentTransaction}
           />
+          </Suspense>
         )}
         {tab === "inbox" && (
           <motion.main
@@ -1555,6 +1321,7 @@ function App() {
             className="grid items-start gap-4 lg:grid-cols-3"
           >
             <div className="lg:col-span-3">
+              <Suspense fallback={<LazyFallback />}>
               <TaxonomyManager
                 onChanged={() => {
                   setToast({
@@ -1563,6 +1330,24 @@ function App() {
                   });
                 }}
               />
+              </Suspense>
+            </div>
+            <div className="lg:col-span-3">
+              <Panel
+                title="Budget mensili"
+                subtitle="Limite di spesa per categoria: lo vedi nella dashboard"
+              >
+                <BudgetEditor
+                  key={JSON.stringify(budgets)}
+                  categories={ruleTaxonomy.categories}
+                  budgets={budgets}
+                  onSave={async (next) => {
+                    const saved = await saveBudgets(next);
+                    setBudgets(saved);
+                    setToast({ type: "success", message: "Budget salvati" });
+                  }}
+                />
+              </Panel>
             </div>
             <SystemCard
               icon={Database}
@@ -1773,6 +1558,7 @@ function App() {
         }}
         wide
       >
+        <Suspense fallback={<LazyFallback />}>
         <TransactionDetailsEditor
           key={editingId || "new-movement"}
           transaction={
@@ -1790,13 +1576,16 @@ function App() {
           }}
           onSave={saveDetailedMovement}
         />
+        </Suspense>
       </Modal>
       <Modal open={csvModal} onClose={() => setCsvModal(false)} wide>
+        <Suspense fallback={<LazyFallback />}>
         <CsvImporter
           rules={rules}
           onImport={handleCsvImport}
           onClose={() => setCsvModal(false)}
         />
+        </Suspense>
       </Modal>
 
       <Modal open={bankModal} onClose={() => setBankModal(false)}>
@@ -2171,6 +1960,7 @@ function App() {
 
       <Modal open={!!reviewItem} onClose={() => setReviewItem(null)} wide>
         {reviewItem && (
+          <Suspense fallback={<LazyFallback />}>
           <TransactionDetailsEditor
             key={reviewItem.id}
             transaction={reviewItem}
@@ -2181,6 +1971,7 @@ function App() {
             onCancel={() => setReviewItem(null)}
             onSave={saveDetailedReview}
           />
+          </Suspense>
         )}
       </Modal>
       <Modal
@@ -2240,198 +2031,6 @@ function App() {
   );
 }
 
-function Review({ tx, onPick }) {
-  const [selectedCategory, setSelectedCategory] = useState(
-    tx.suggested_category || "",
-  );
-
-  const [merchantName, setMerchantName] = useState(
-    tx.normalized_merchant || "",
-  );
-
-  const [remember, setRemember] = useState(Boolean(tx.normalized_merchant));
-
-  const recognitionPattern = extractMerchantPattern(
-    tx.raw_description || tx.description,
-  );
-
-  const canRemember =
-    merchantName.trim().length >= 3 && recognitionPattern.length >= 3;
-
-  function confirmClassification() {
-    if (!selectedCategory) {
-      return;
-    }
-
-    onPick(tx, selectedCategory, canRemember && remember, merchantName);
-  }
-
-  return (
-    <>
-      <div className="rounded-2xl bg-slate-50 p-4">
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-slate-500">Importo</span>
-
-          <b className="text-xl text-rose-600">−{euro.format(tx.amount)}</b>
-        </div>
-
-        <div className="mt-4">
-          <span className="text-sm font-bold">
-            Descrizione bancaria originale
-          </span>
-
-          <p className="mt-1 break-all text-sm text-slate-700">
-            {tx.raw_description}
-          </p>
-        </div>
-
-        <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
-          <span className="text-xs font-bold uppercase tracking-wide text-slate-400">
-            Testo che verrà riconosciuto
-          </span>
-
-          <p className="mt-1 break-all text-sm font-bold text-slate-900">
-            {recognitionPattern || "Nessun testo riconoscibile"}
-          </p>
-        </div>
-
-        {tx.suggested_category && (
-          <div className="mt-3 rounded-xl bg-orange-100 p-3 text-sm text-orange-900">
-            Categoria suggerita: <b>{tx.suggested_category}</b>
-            <br />
-            Affidabilità del suggerimento:{" "}
-            <b>{Math.round(tx.confidence * 100)}%</b>
-          </div>
-        )}
-      </div>
-
-      <h3 className="mb-3 mt-5 font-black">Scegli la categoria</h3>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {CATEGORIES.map((category) => {
-          const isSelected = selectedCategory === category.name;
-
-          return (
-            <button
-              type="button"
-              key={category.name}
-              onClick={() => {
-                setSelectedCategory(category.name);
-              }}
-              className={`rounded-xl border p-3 text-left text-sm font-bold transition ${
-                isSelected
-                  ? "border-slate-950 bg-slate-950 text-white shadow-md"
-                  : "border-slate-200 bg-white hover:border-slate-500"
-              }`}
-            >
-              <span className="mr-2 text-lg">{category.icon}</span>
-
-              {category.name}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-5 rounded-xl border border-slate-200 bg-white p-4">
-        <label className="block">
-          <span className="block text-sm font-bold">
-            Nome leggibile dell&apos;esercente
-          </span>
-
-          <span className="mt-1 block text-xs text-slate-400">
-            Questo nome verrà mostrato nel sito al posto della descrizione
-            bancaria.
-          </span>
-
-          <Input
-            value={merchantName}
-            onChange={(event) => {
-              const value = event.target.value;
-
-              setMerchantName(value);
-
-              if (value.trim().length < 3) {
-                setRemember(false);
-              }
-            }}
-            placeholder="Es. Bar Centrale"
-            className="mt-3 h-11 rounded-xl"
-          />
-        </label>
-      </div>
-
-      {canRemember ? (
-        <label className="mt-3 flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
-          <span>
-            <b className="block text-sm text-blue-950">Ricorda per il futuro</b>
-
-            <small className="mt-1 block text-blue-700">
-              Quando la descrizione bancaria contiene{" "}
-              <b>{recognitionPattern}</b>, mostra <b>{merchantName.trim()}</b> e
-              classifica il pagamento come{" "}
-              <b>{selectedCategory || "categoria selezionata"}</b>.
-            </small>
-          </span>
-
-          <input
-            type="checkbox"
-            checked={remember}
-            onChange={(event) => {
-              setRemember(event.target.checked);
-            }}
-            className="h-5 w-5 shrink-0 accent-blue-700"
-          />
-        </label>
-      ) : (
-        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <b>Classificazione valida solo per questa transazione.</b>
-
-          <p className="mt-1">
-            Inserisci un nome leggibile dell&apos;esercente per abilitare la
-            memorizzazione.
-          </p>
-        </div>
-      )}
-
-      <Button
-        type="button"
-        disabled={!selectedCategory}
-        onClick={confirmClassification}
-        className="mt-5 h-12 w-full rounded-xl bg-slate-950"
-      >
-        <Check className="mr-2 h-4 w-4" />
-
-        {selectedCategory
-          ? `Conferma come ${selectedCategory}`
-          : "Seleziona una categoria"}
-      </Button>
-    </>
-  );
-}
-function Stat({ title, value, subtitle, icon: Icon, color, action }) {
-  const map = {
-    emerald: "bg-emerald-100 text-emerald-700",
-    rose: "bg-rose-100 text-rose-700",
-    blue: "bg-blue-100 text-blue-700",
-    orange: "bg-orange-100 text-orange-700",
-  };
-  return (
-    <motion.button
-      whileHover={{ y: -3 }}
-      onClick={action}
-      className="rounded-[1.75rem] border border-white/70 bg-white/80 p-5 text-left shadow-sm shadow-slate-900/5 backdrop-blur-xl transition-all hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-slate-900/80 dark:shadow-black/20"
-    >
-      <div className={`mb-4 inline-flex rounded-2xl p-3 ${map[color]}`}>
-        <Icon size={20} />
-      </div>
-      <div className="text-sm text-slate-500">{title}</div>
-      <div className="text-2x1 font-black text-slate-950 dark:text-white">
-        {value}
-      </div>
-      {subtitle && <div className="text-xs text-slate-400">{subtitle}</div>}
-    </motion.button>
-  );
-}
 function Panel({ title, subtitle, children }) {
   return (
     <Card className="rounded-[1.75rem] border border-white/70 bg-white/80 shadow-sm shadow-slate-900/5 backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/80 dark:shadow-black/20">

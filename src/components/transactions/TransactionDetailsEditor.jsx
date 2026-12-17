@@ -24,6 +24,7 @@ import {
   findSimilarClassifications,
   mostCommonClassification,
 } from "@/lib/classificationSimilarity";
+import { todayIso } from "@/lib/dateRanges";
 
 const emptyQuick = { type: null, name: "", icon: "", color: "#64748b" };
 
@@ -57,7 +58,7 @@ export default function TransactionDetailsEditor({
   const [form, setForm] = useState({
     type: transaction?.type || "expense",
     amount: transaction?.amount == null ? "" : String(transaction.amount),
-    date: transaction?.date || new Date().toISOString().slice(0, 10),
+    date: transaction?.date || todayIso(),
     description: transaction?.description || "",
     categoryId: transaction?.category_id || "",
     subcategoryId: transaction?.subcategory_id || "",
@@ -73,7 +74,7 @@ export default function TransactionDetailsEditor({
     installmentTotal: "",
     installmentFrequencyMonths: "1",
     installmentFirstDueDate:
-      transaction?.date || new Date().toISOString().slice(0, 10),
+      transaction?.date || todayIso(),
     expectedInstallmentAmount:
       transaction?.amount == null ? "" : String(transaction.amount),
   });
